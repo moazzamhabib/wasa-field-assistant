@@ -4,9 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0284c7">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Field Supervisor">
+    <!-- Project Console: https://console.firebase.google.com/project/wasa-field-supervisor-pwa/overview -->
+    <!-- Hosting URL: https://moazzamhabib.github.io/WASA-fieldstaff-app/ -->
     <title>Field Supervisor Assistant</title>
     
     <!-- Tailwind CSS CDN -->
@@ -15,30 +17,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- SheetJS (xlsx) for native Excel file generation -->
+    <!-- SheetJS (xlsx) for native Excel file generation & import -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    
-    <!-- PWA Web Manifest (Inline Data URI) -->
-    <link rel="manifest" href='data:application/manifest+json,{
-        "name": "Field Supervisor Assistant",
-        "short_name": "FieldAssist",
-        "start_url": "./",
-        "display": "standalone",
-        "background_color": "#f1f5f9",
-        "theme_color": "#0284c7",
-        "icons": [
-            {
-                "src": "https://placehold.co/192x192/0284c7/ffffff?text=FSA",
-                "sizes": "192x192",
-                "type": "image/png"
-            },
-            {
-                "src": "https://placehold.co/512x512/0284c7/ffffff?text=FSA",
-                "sizes": "512x512",
-                "type": "image/png"
-            }
-        ]
-    }'>
 
     <script>
         tailwind.config = {
@@ -71,7 +51,7 @@
 </head>
 <body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen flex flex-col justify-between selection:bg-sky-500 selection:text-white">
 
-    <!-- Native Admin Username & Password Login Gate -->
+    <!-- Master Admin Login Gate -->
     <div id="authGate" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-8 shadow-2xl border border-slate-100 space-y-6">
             <div class="text-center space-y-2">
@@ -118,7 +98,7 @@
         </div>
     </div>
 
-    <!-- RFI Password Verification Modal for Edit/Delete -->
+    <!-- RFI Password Verification Modal -->
     <div id="rfiAuthModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
             <div class="flex items-center space-x-3 text-sky-600">
@@ -152,7 +132,81 @@
         </div>
     </div>
 
-    <!-- Toast Notification Banner -->
+    <!-- Delete All Entries Security Warning & Authorization Modal -->
+    <div id="deleteAllModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-100 space-y-4">
+            <div class="flex items-center space-x-3 text-rose-600">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">⚠️ WARNING: Delete All Entries</h3>
+                    <p class="text-xs text-rose-600 font-medium">This action will wipe all logs permanently!</p>
+                </div>
+            </div>
+            
+            <p class="text-xs text-slate-500">
+                To prevent accidental deletion, please enter the authorization password for RFI <strong>Aon Shah</strong>.
+            </p>
+
+            <form onsubmit="verifyDeleteAllAction(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Aon Shah Password *</label>
+                    <input type="password" id="deleteAllInputPassword" required placeholder="Enter Aon Shah password..."
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition">
+                </div>
+                <div id="deleteAllAuthError" class="hidden text-xs text-rose-600 font-medium bg-rose-50 p-2 rounded-lg text-center">
+                    Incorrect password. Authorization denied.
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeDeleteAllModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-xl transition shadow-md shadow-rose-600/20">
+                        Confirm Delete All
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Excel Confirmation Modal -->
+    <div id="importExcelModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div class="flex items-center space-x-3 text-indigo-600">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-file-import"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">Import Excel Backup</h3>
+                    <p id="importSummarySub" class="text-xs text-slate-500">0 valid records found in file</p>
+                </div>
+            </div>
+            
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Choose how you want to restore the records from your Excel file into the live cloud system:
+            </p>
+
+            <div class="space-y-2 pt-1">
+                <button type="button" onclick="confirmExcelImport('replace')" class="w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>Replace All Live Records (Exact Restore)</span>
+                </button>
+                <button type="button" onclick="confirmExcelImport('append')" class="w-full px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Add / Append to Existing Live Records</span>
+                </button>
+                <button type="button" onclick="closeImportModal()" class="w-full px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium rounded-xl transition">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden File Input for Excel Import -->
+    <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleExcelFileSelect(event)">
+
+    <!-- Toast Banner -->
     <div id="toast" class="fixed top-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 max-w-sm w-full bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center space-x-3">
         <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
         <div class="flex-1 text-sm font-medium" id="toast-message">Action completed successfully</div>
@@ -171,14 +225,19 @@
                 </div>
             </div>
             
-            <div class="flex items-center gap-2">
-                <!-- Install PWA Button -->
-                <button id="installAppBtn" onclick="installPWA()" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs px-3 py-2 rounded-xl transition items-center gap-1.5 shadow-sm animate-pulse">
-                    <i class="fa-solid fa-download"></i>
-                    <span>Install App</span>
+            <div class="flex items-center gap-2.5">
+                <!-- Live Sync Status Pill -->
+                <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="syncStatusText">Connecting...</span>
+                </span>
+
+                <button onclick="triggerExcelImport()" title="Import Excel Backup" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span class="hidden sm:inline">Import</span>
                 </button>
 
-                <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <button onclick="exportExcel()" title="Download Excel" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-file-excel"></i>
                     <span class="hidden sm:inline">Excel</span>
                 </button>
@@ -216,7 +275,7 @@
                 </div>
 
                 <form id="recordForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
-                    <input type="hidden" id="editIndex" value="-1">
+                    <input type="hidden" id="editKey" value="">
 
                     <!-- Ward Number Selection -->
                     <div>
@@ -227,28 +286,28 @@
                         </select>
                     </div>
 
-                    <!-- Auto-populated Sub Division -->
+                    <!-- Auto Sub Division -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Sub Division (Auto)</label>
                         <input type="text" id="subDivision" readonly placeholder="Auto-populated from Ward"
                             class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
                     </div>
 
-                    <!-- Auto-populated RFI Name -->
+                    <!-- Auto RFI Name -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Name of RFI's (Auto)</label>
                         <input type="text" id="nameRfi" readonly placeholder="Auto-populated from Ward"
                             class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
                     </div>
 
-                    <!-- Auto-populated AFI Name -->
+                    <!-- Auto AFI Name -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Name of AFI's (Auto)</label>
                         <input type="text" id="nameAfi" readonly placeholder="Auto-populated from Ward"
                             class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
                     </div>
 
-                    <!-- Account ID / Number -->
+                    <!-- Account ID -->
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Account ID / Number *</label>
                         <input type="text" id="accountNumber" required placeholder="e.g. ACC-849201"
@@ -256,19 +315,26 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Collection Date -->
+                        <!-- System Entry Date (Auto Today) -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Collection Date *</label>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Entry Date (Auto)</label>
+                            <input type="date" id="entryDate" readonly 
+                                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-600 cursor-not-allowed">
+                        </div>
+
+                        <!-- Date of Recovery -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Date of Recovery *</label>
                             <input type="date" id="collectionDate" required 
                                 class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
                         </div>
+                    </div>
 
-                        <!-- Recovery Amount -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Recovery Amount (Rs.) *</label>
-                            <input type="number" id="recoveryAmount" step="0.01" min="0" required placeholder="0.00" 
-                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                        </div>
+                    <!-- Recovery Amount -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Recovery Amount (Rs.) *</label>
+                        <input type="number" id="recoveryAmount" step="0.01" min="0" required placeholder="0.00" 
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
                     </div>
 
                     <!-- Status Dropdown -->
@@ -308,269 +374,202 @@
             </div>
         </div>
 
-        <!-- Right Column: Data Log Table & Export tools -->
-        <div class="lg:col-span-7 flex flex-col bg-white rounded-3xl border border-slate-200 shadow-xs p-6">
+        <!-- Right Column: Table & Filters -->
+        <div class="lg:col-span-7 flex flex-col space-y-6">
             
-            <!-- Table Header & Action Tools -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
-                <div>
-                    <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
-                        <span>Field Log Entries</span>
-                        <span id="badge-count" class="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-0.5 rounded-full border border-slate-200">0</span>
-                    </h2>
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                            <span>Field Log Entries</span>
+                            <span id="badge-count" class="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-0.5 rounded-full border border-slate-200">0</span>
+                        </h2>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button onclick="exportExcel()" 
+                            class="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 active:scale-95">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Download Excel</span>
+                        </button>
+
+                        <button onclick="triggerExcelImport()" 
+                            class="flex-1 sm:flex-none px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 active:scale-95">
+                            <i class="fa-solid fa-file-import"></i>
+                            <span>Import Excel</span>
+                        </button>
+
+                        <button onclick="copyToClipboard()" 
+                            class="flex-1 sm:flex-none px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 font-medium text-xs rounded-xl border border-sky-200 transition flex items-center justify-center gap-1.5 active:scale-95">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy for Excel</span>
+                        </button>
+
+                        <button onclick="exportCSV()" 
+                            class="flex-1 sm:flex-none px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 active:scale-95">
+                            <i class="fa-solid fa-file-csv text-slate-600"></i>
+                            <span>Export CSV</span>
+                        </button>
+
+                        <button onclick="clearAllRecords()" title="Clear All Logged Data" 
+                            class="p-2 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-xl border border-slate-200 hover:border-rose-200 transition">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Export and Copy Actions -->
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button onclick="exportExcel()" 
-                        class="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 active:scale-95">
-                        <i class="fa-solid fa-file-excel"></i>
-                        <span>Download Excel</span>
-                    </button>
-
-                    <button onclick="copyToClipboard()" 
-                        class="flex-1 sm:flex-none px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 font-medium text-xs rounded-xl border border-sky-200 transition flex items-center justify-center gap-1.5 active:scale-95">
-                        <i class="fa-regular fa-copy"></i>
-                        <span>Copy for Excel</span>
-                    </button>
-
-                    <button onclick="exportCSV()" 
-                        class="flex-1 sm:flex-none px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 active:scale-95">
-                        <i class="fa-solid fa-file-csv text-slate-600"></i>
-                        <span>Export CSV</span>
-                    </button>
-
-                    <button onclick="clearAllRecords()" title="Clear All Logged Data" 
-                        class="p-2 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-xl border border-slate-200 hover:border-rose-200 transition">
-                        <i class="fa-regular fa-trash-can"></i>
-                    </button>
+                <!-- Filters -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4 bg-slate-50 p-3 rounded-2xl border border-slate-200 items-end">
+                    <div class="sm:col-span-5">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter by Ward</label>
+                        <select id="filterWard" onchange="applyFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <option value="">All Wards</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter by Date of Entry</label>
+                        <input type="date" id="filterDate" onchange="applyFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="button" onclick="resetFilters()" title="Clear Filters" class="w-full bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs py-1.5 px-2.5 rounded-xl border border-slate-200 transition flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                            <span>Clear</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Table Container -->
-            <div class="overflow-x-auto custom-scrollbar flex-1 -mx-5 sm:mx-0">
-                <table class="w-full text-left text-sm border-collapse min-w-[700px]">
-                    <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                            <th class="py-3 px-3">Ward</th>
-                            <th class="py-3 px-3">RFI</th>
-                            <th class="py-3 px-3">AFI</th>
-                            <th class="py-3 px-3">Account ID</th>
-                            <th class="py-3 px-3">Date</th>
-                            <th class="py-3 px-3">Amount</th>
-                            <th class="py-3 px-3">Status</th>
-                            <th class="py-3 px-3 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="logTableBody" class="divide-y divide-slate-100">
-                        <!-- Dynamic Content Rendered Here -->
-                    </tbody>
-                </table>
+                <!-- Table with Vertical Scroll Wrapper -->
+                <div class="max-h-[550px] overflow-y-auto overflow-x-auto custom-scrollbar flex-1 -mx-5 sm:mx-0 border border-slate-100 rounded-2xl">
+                    <table class="w-full text-left text-sm border-collapse min-w-[780px]">
+                        <thead class="sticky top-0 bg-slate-50 z-10 shadow-xs">
+                            <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-3 w-10 text-center bg-slate-50">
+                                    <input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" title="Select All Entries" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer">
+                                </th>
+                                <th class="py-3 px-3 bg-slate-50">Ward</th>
+                                <th class="py-3 px-3 bg-slate-50">RFI</th>
+                                <th class="py-3 px-3 bg-slate-50">AFI</th>
+                                <th class="py-3 px-3 bg-slate-50">Account ID</th>
+                                <th class="py-3 px-3 bg-slate-50">Entry Date</th>
+                                <th class="py-3 px-3 bg-slate-50">Recovery Date</th>
+                                <th class="py-3 px-3 bg-slate-50">Amount</th>
+                                <th class="py-3 px-3 bg-slate-50">Status</th>
+                                <th class="py-3 px-3 text-right bg-slate-50">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody" class="divide-y divide-slate-100 bg-white">
+                        </tbody>
+                    </table>
+                </div>
 
-                <!-- Empty State Graphic -->
                 <div id="emptyState" class="py-16 text-center space-y-3">
                     <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 inline-flex items-center justify-center text-2xl">
                         <i class="fa-regular fa-folder-open"></i>
                     </div>
-                    <p class="text-sm font-medium text-slate-500">No data collected yet</p>
+                    <p class="text-sm font-medium text-slate-500">No data collected yet or matching filter</p>
                     <p class="text-xs text-slate-400 max-w-xs mx-auto">Select a Ward, RFI, and AFI combination to start logging your field collections.</p>
                 </div>
             </div>
+
+            <!-- Real-Time Analytical Summaries Section -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Ward Wise Summary Card -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                        <span><i class="fa-solid fa-map-location-dot text-sky-600 mr-2"></i> Ward-wise Summary</span>
+                        <span id="ward-summary-count" class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full font-semibold">0 Wards</span>
+                    </h3>
+                    <div class="overflow-x-auto custom-scrollbar max-h-56">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                    <th class="py-2 px-2.5">Ward</th>
+                                    <th class="py-2 px-2.5 text-center">Entries</th>
+                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wardSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- RFI Wise Summary Card -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                        <span><i class="fa-solid fa-user-tie text-emerald-600 mr-2"></i> RFI-wise Summary</span>
+                        <span id="rfi-summary-count" class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">0 RFIs</span>
+                    </h3>
+                    <div class="overflow-x-auto custom-scrollbar max-h-56">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                    <th class="py-2 px-2.5">RFI Name</th>
+                                    <th class="py-2 px-2.5 text-center">Entries</th>
+                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rfiSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- AFI Wise Summary Card -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                        <span><i class="fa-solid fa-users-gear text-indigo-600 mr-2"></i> AFI-wise Summary</span>
+                        <span id="afi-summary-count" class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">0 AFIs</span>
+                    </h3>
+                    <div class="overflow-x-auto custom-scrollbar max-h-56">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                    <th class="py-2 px-2.5">AFI Name</th>
+                                    <th class="py-2 px-2.5 text-center">Entries</th>
+                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                </tr>
+                            </thead>
+                            <tbody id="afiSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Date Wise Summary Card -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                        <span><i class="fa-regular fa-calendar-days text-amber-600 mr-2"></i> Date-wise Collection Summary</span>
+                        <span id="date-summary-count" class="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-semibold">0 Days</span>
+                    </h3>
+                    <div class="overflow-x-auto custom-scrollbar max-h-56">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                    <th class="py-2 px-2.5">Recovery Date</th>
+                                    <th class="py-2 px-2.5 text-center">Entries</th>
+                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dateSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </main>
 
-    <!-- Automatic Real-Time Ward / RFI / AFI Summaries -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 w-full space-y-6">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="font-bold text-slate-900 text-xl">Real-Time Recovery Summaries</h2>
-                <p class="text-xs text-slate-500 mt-1">Automatically computed per Ward, RFI, and AFI from logged field entries</p>
-            </div>
-            <span class="text-xs font-medium text-sky-700 bg-sky-50 border border-sky-100 rounded-full px-3 py-1">Live updates</span>
-        </div>
-
-        <!-- Ward-wise Summary -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
-                <div>
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">Ward-wise Recovery Summary</h3>
-                    <p class="text-xs text-slate-500">Ward breakdown with total entries, accounts, recovered amounts, and action statuses</p>
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs sm:text-sm min-w-[750px]">
-                    <thead class="bg-slate-100 text-slate-600 font-semibold uppercase tracking-wider border-b border-slate-200">
-                        <tr>
-                            <th class="p-3">Ward No.</th>
-                            <th class="p-3">Sub Division</th>
-                            <th class="p-3 text-center">Entries</th>
-                            <th class="p-3 text-center">Unique Accounts</th>
-                            <th class="p-3 text-center">Full Recovered</th>
-                            <th class="p-3 text-center">Installments / Pending</th>
-                            <th class="p-3 text-right">Total Recovered</th>
-                        </tr>
-                    </thead>
-                    <tbody id="wardSummaryBody" class="divide-y divide-slate-100">
-                        <tr><td colspan="7" class="p-4 text-center text-slate-400">No records logged yet</td></tr>
-                    </tbody>
-                    <tfoot id="wardSummaryFoot" class="bg-slate-100 font-bold text-slate-900"></tfoot>
-                </table>
-            </div>
-        </div>
-
-        <!-- RFI-wise Summary -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
-                <div>
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">RFI-wise Recovery Summary</h3>
-                    <p class="text-xs text-slate-500">RFI aggregate performance across assigned Wards and field staff</p>
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs sm:text-sm min-w-[750px]">
-                    <thead class="bg-slate-100 text-slate-600 font-semibold uppercase tracking-wider border-b border-slate-200">
-                        <tr>
-                            <th class="p-3">RFI Name</th>
-                            <th class="p-3 text-center">Assigned Wards</th>
-                            <th class="p-3 text-center">Total Logged</th>
-                            <th class="p-3 text-center">Unique Accounts</th>
-                            <th class="p-3 text-center">Full Recovered</th>
-                            <th class="p-3 text-center">Pending Action</th>
-                            <th class="p-3 text-right">Total Recovered</th>
-                        </tr>
-                    </thead>
-                    <tbody id="rfiSummaryBody" class="divide-y divide-slate-100">
-                        <tr><td colspan="7" class="p-4 text-center text-slate-400">No records logged yet</td></tr>
-                    </tbody>
-                    <tfoot id="rfiSummaryFoot" class="bg-slate-100 font-bold text-slate-900"></tfoot>
-                </table>
-            </div>
-        </div>
-
-        <!-- AFI-wise Summary -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
-                <div>
-                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">AFI-wise Recovery Summary</h3>
-                    <p class="text-xs text-slate-500">AFI performance breakdown by assigned Ward and collection metrics</p>
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs sm:text-sm min-w-[750px]">
-                    <thead class="bg-slate-100 text-slate-600 font-semibold uppercase tracking-wider border-b border-slate-200">
-                        <tr>
-                            <th class="p-3">AFI Name (With Helpers)</th>
-                            <th class="p-3">Ward No.</th>
-                            <th class="p-3 text-center">Total Logged</th>
-                            <th class="p-3 text-center">Unique Accounts</th>
-                            <th class="p-3 text-center">Full Recovered</th>
-                            <th class="p-3 text-center">Pending / Warnings</th>
-                            <th class="p-3 text-right">Total Recovered</th>
-                        </tr>
-                    </thead>
-                    <tbody id="afiSummaryBody" class="divide-y divide-slate-100">
-                        <tr><td colspan="7" class="p-4 text-center text-slate-400">No records logged yet</td></tr>
-                    </tbody>
-                    <tfoot id="afiSummaryFoot" class="bg-slate-100 font-bold text-slate-900"></tfoot>
-                </table>
-            </div>
-        </div>
-    </section>
-
-    <!-- Custom Modal Container for Action Confirmations -->
-    <div id="modal-container" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-            <div class="flex items-center space-x-3 text-rose-600">
-                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
-                <h3 id="modal-title" class="font-bold text-slate-900 text-lg">Confirm Action</h3>
-            </div>
-            <p id="modal-message" class="text-slate-600 text-sm">Are you sure you want to perform this action?</p>
-            <div class="flex justify-end space-x-3 pt-2">
-                <button id="modal-cancel-btn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition">
-                    Cancel
-                </button>
-                <button id="modal-confirm-btn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-xl transition shadow-md shadow-rose-600/20">
-                    Confirm
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- JavaScript PWA and Logic -->
+    <!-- JavaScript Logic & Firebase Realtime Cloud Sync -->
     <script>
-        // --- Master Authentication Credentials ---
         const ADMIN_USER = "admin";
         const ADMIN_PASS = "secure123";
 
-        function handleAuthLogin(e) {
-            e.preventDefault();
-            const userBox = document.getElementById('authUsername').value.trim();
-            const passBox = document.getElementById('authPassword').value;
-            const errorBanner = document.getElementById('authError');
-            const authGate = document.getElementById('authGate');
-
-            if (userBox === ADMIN_USER && passBox === ADMIN_PASS) {
-                authGate.classList.add('opacity-0', 'transition-opacity', 'duration-300');
-                setTimeout(() => {
-                    authGate.style.display = 'none';
-                }, 300);
-                sessionStorage.setItem('fsa_authenticated', 'true');
-            } else {
-                errorBanner.classList.remove('hidden');
-                document.getElementById('authPassword').value = '';
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            if (sessionStorage.getItem('fsa_authenticated') === 'true') {
-                const authGate = document.getElementById('authGate');
-                if (authGate) authGate.style.display = 'none';
-            }
-        });
-
-        // Register Service Worker for offline capability
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                const swCode = `
-                    const CACHE_NAME = 'field-supervisor-v2';
-                    self.addEventListener('install', (e) => {
-                        e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])));
-                    });
-                    self.addEventListener('fetch', (e) => {
-                        e.respondWith(caches.match(e.request).then((res) => res || fetch(e.request)));
-                    });
-                `;
-                const blob = new Blob([swCode], { type: 'text/javascript' });
-                const swUrl = URL.createObjectURL(blob);
-                navigator.serviceWorker.register(swUrl).catch(err => console.log('SW registration failed', err));
-            });
-        }
-
-        // Deferred prompt for PWA installation
-        let deferredPrompt;
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            document.getElementById('installAppBtn').classList.remove('hidden');
-            document.getElementById('installAppBtn').classList.add('flex');
-        });
-
-        function installPWA() {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt.userChoice.then((choiceResult) => {
-                    if (choiceResult.outcome === 'accepted') {
-                        showToast("App installed successfully!", "success");
-                    }
-                    deferredPrompt = null;
-                    document.getElementById('installAppBtn').classList.add('hidden');
-                });
-            } else {
-                showToast("App is already installed or direct installation isn't supported by browser.", "warning");
-            }
-        }
-
-        // Official Ward, RFI, Sub-Division, AFI mapping dataset
         const wardMappingData = [
             { ward: "2", subDiv: "Fatehgarh S/D", rfi: "Muhammad Naeem", afi: "Muhammad Awais (Ali Siddique)" },
             { ward: "10", subDiv: "Fatehgarh S/D", rfi: "Muhammad Naeem", afi: "Abid Hussain" },
@@ -605,161 +604,209 @@
             { ward: "247", subDiv: "Tajpura S/D", rfi: "Muhammad Rehan", afi: "Zubair Ali" }
         ];
 
-        // Dedicated Single Password per RFI Name (Easy to manage across all their wards)
         const rfiPasswords = {
             "Muhammad Naeem": "naeem123",
             "Kashif Nasir": "kashif123",
-            "Aon Shah": "aon123",
+            "Aon Shah": "pakistan",
             "Muhammad Sajid": "sajid123",
             "Muhammad Rehan": "rehan123"
         };
 
-        // State Management
         let records = [];
-        const STORAGE_KEY = 'field_supervisor_pwa_records_v2';
-        let pendingActionCallback = null;
+        let pendingRecordKey = "";
+        let pendingActionType = "";
+        let parsedImportRecords = [];
 
-        // Initial Load setup
         window.onload = function() {
-            populateWardDropdown();
+            populateWardDropdowns();
+            document.getElementById('entryDate').value = getTodayString();
             document.getElementById('collectionDate').value = getTodayString();
-            loadLocalStorageData();
-            handleStatusChange(document.getElementById('statusSelect').value);
         };
 
-        function populateWardDropdown() {
+        function handleAuthLogin(e) {
+            e.preventDefault();
+            const userBox = document.getElementById('authUsername').value.trim();
+            const passBox = document.getElementById('authPassword').value;
+
+            if (userBox === ADMIN_USER && passBox === ADMIN_PASS) {
+                document.getElementById('authGate').style.display = 'none';
+                sessionStorage.setItem('fsa_authenticated', 'true');
+            } else {
+                document.getElementById('authError').classList.remove('hidden');
+            }
+        }
+
+        if (sessionStorage.getItem('fsa_authenticated') === 'true') {
+            window.addEventListener('DOMContentLoaded', () => {
+                const gate = document.getElementById('authGate');
+                if (gate) gate.style.display = 'none';
+            });
+        }
+
+        function populateWardDropdowns() {
             const wardSelect = document.getElementById('wardNo');
+            const filterWardSelect = document.getElementById('filterWard');
             const uniqueWards = [...new Set(wardMappingData.map(item => item.ward))].sort((a,b) => parseInt(a) - parseInt(b));
             
-            wardSelect.innerHTML = '<option value="">Select Ward...</option>' + 
-                uniqueWards.map(w => `<option value="${w}">Ward No ${w}</option>`).join('');
+            wardSelect.innerHTML = '<option value="">Select Ward...</option>' + uniqueWards.map(w => `<option value="${w}">Ward No ${w}</option>`).join('');
+            filterWardSelect.innerHTML = '<option value="">All Wards</option>' + uniqueWards.map(w => `<option value="${w}">Ward No ${w}</option>`).join('');
         }
 
         function handleWardChange(selectedWard) {
-            const subDivInput = document.getElementById('subDivision');
-            const rfiInput = document.getElementById('nameRfi');
-            const afiInput = document.getElementById('nameAfi');
-
-            if (!selectedWard) {
-                subDivInput.value = "";
-                rfiInput.value = "";
-                afiInput.value = "";
-                return;
-            }
-
-            const matchingRows = wardMappingData.filter(item => item.ward === selectedWard);
-            
-            if (matchingRows.length > 0) {
-                subDivInput.value = matchingRows[0].subDiv;
-                rfiInput.value = matchingRows[0].rfi;
-                afiInput.value = matchingRows[0].afi;
-            }
+            const row = wardMappingData.find(item => item.ward === String(selectedWard).trim());
+            document.getElementById('subDivision').value = row ? row.subDiv : "";
+            document.getElementById('nameRfi').value = row ? row.rfi : "";
+            document.getElementById('nameAfi').value = row ? row.afi : "";
         }
 
         function handleStatusChange(status) {
-            const amountInput = document.getElementById('recoveryAmount');
-            if (status === 'Disconnected / Not Paying' || status === 'Notice / Filed Status' || status === 'Warning ⚠️ to Pay Bill' || status === 'Sewerage Block') {
-                amountInput.value = '0';
+            if (['Disconnected / Not Paying', 'Notice / Filed Status', 'Warning ⚠️ to Pay Bill', 'Sewerage Block'].includes(status)) {
+                document.getElementById('recoveryAmount').value = '0';
             }
         }
 
+        // Local-timezone-safe YYYY-MM-DD generator (prevents UTC midnight shift bugs)
         function getTodayString() {
-            const d = new Date();
-            let month = '' + (d.getMonth() + 1),
-                day = '' + d.getDate(),
-                year = d.getFullYear();
-            if (month.length < 2) month = '0' + month;
-            if (day.length < 2) day = '0' + day;
-            return [year, month, day].join('-');
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // Normalizes any date input/Excel date into strict YYYY-MM-DD for accurate filtering
+        function normalizeDateStr(val) {
+            if (val === null || val === undefined || val === '') return '';
+            // Handle Excel numeric serial dates
+            if (typeof val === 'number') {
+                const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+                const dt = new Date(excelEpoch.getTime() + val * 86400000);
+                return dt.toISOString().split('T')[0];
+            }
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            // Handle DD/MM/YYYY or DD-MM-YYYY
+            const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (dmyMatch) {
+                return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+            }
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) {
+                const y = parsed.getFullYear();
+                const m = String(parsed.getMonth() + 1).padStart(2, '0');
+                const d = String(parsed.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+            return str;
+        }
+
+        function getRecordEntryDate(r) {
+            if (r.entryDate) return normalizeDateStr(r.entryDate);
+            if (r.timestamp) {
+                const dt = new Date(r.timestamp);
+                if (!isNaN(dt.getTime())) {
+                    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                }
+            }
+            return normalizeDateStr(r.collectionDate);
         }
 
         function handleFormSubmit(e) {
             e.preventDefault();
-            const editIndex = parseInt(document.getElementById('editIndex').value);
+            const editKey = document.getElementById('editKey').value;
+            const autoEntryDate = normalizeDateStr(document.getElementById('entryDate').value) || getTodayString();
             
             const record = {
-                wardNo: document.getElementById('wardNo').value,
+                wardNo: String(document.getElementById('wardNo').value).trim(),
                 subDivision: document.getElementById('subDivision').value,
                 nameRfi: document.getElementById('nameRfi').value,
                 nameAfi: document.getElementById('nameAfi').value,
                 accountNumber: document.getElementById('accountNumber').value.trim(),
-                collectionDate: document.getElementById('collectionDate').value,
+                entryDate: autoEntryDate,
+                collectionDate: normalizeDateStr(document.getElementById('collectionDate').value),
                 recoveryAmount: parseFloat(document.getElementById('recoveryAmount').value) || 0,
                 status: document.getElementById('statusSelect').value,
-                remarks: document.getElementById('remarks').value.trim()
+                remarks: document.getElementById('remarks').value.trim(),
+                timestamp: Date.now()
             };
 
-            if (editIndex === -1) {
-                records.unshift(record);
-                showToast("Record added successfully", "success");
-                saveAndRefresh();
-                document.getElementById('recordForm').reset();
-                document.getElementById('collectionDate').value = getTodayString();
-                handleWardChange("");
+            if (!editKey) {
+                window.addRecordToCloud(record);
             } else {
-                // Prompt RFI-wise password verification first
-                requestRfiAuth(record.nameRfi, () => {
-                    records[editIndex] = record;
-                    showToast("Record updated successfully", "success");
-                    saveAndRefresh();
-                    resetForm();
-                });
+                window.updateRecordInCloud(editKey, record);
             }
+            resetForm();
         }
 
-        function saveAndRefresh() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-            renderTable();
-            updateStats();
-            renderSummaries();
+        function getFilteredRecords() {
+            const wardFilter = String(document.getElementById('filterWard').value || '').trim();
+            const dateFilter = normalizeDateStr(document.getElementById('filterDate').value || '');
+
+            return records.filter(r => {
+                const recordWard = String(r.wardNo || '').replace(/^Ward\s*(No\.?)?\s*/i, '').trim();
+                const recordEntryDate = getRecordEntryDate(r);
+                const matchWard = !wardFilter || recordWard === wardFilter;
+                const matchDate = !dateFilter || recordEntryDate === dateFilter;
+                return matchWard && matchDate;
+            });
         }
 
-        function loadLocalStorageData() {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                try {
-                    records = JSON.parse(saved);
-                } catch(e) {
-                    records = [];
-                }
-            }
+        function applyFilters() {
             renderTable();
             updateStats();
-            renderSummaries();
+            updateRealTimeSummaries();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterWard').value = "";
+            document.getElementById('filterDate').value = "";
+            applyFilters();
+        }
+
+        function toggleSelectAll(masterCheckbox) {
+            document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = masterCheckbox.checked);
         }
 
         function renderTable() {
             const tbody = document.getElementById('logTableBody');
             const emptyState = document.getElementById('emptyState');
-            const badgeCount = document.getElementById('badge-count');
+            const filtered = getFilteredRecords();
+            const isFiltered = Boolean(document.getElementById('filterWard').value || document.getElementById('filterDate').value);
 
-            badgeCount.innerText = records.length;
+            document.getElementById('badge-count').innerText = isFiltered
+                ? `${filtered.length} of ${records.length}`
+                : `${records.length}`;
+            document.getElementById('selectAllCheckbox').checked = false;
 
-            if (records.length === 0) {
+            if (filtered.length === 0) {
                 tbody.innerHTML = '';
                 emptyState.classList.remove('hidden');
                 return;
             }
 
             emptyState.classList.add('hidden');
-            tbody.innerHTML = records.map((r, index) => `
+            tbody.innerHTML = filtered.map((r) => `
                 <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-3 text-center">
+                        <input type="checkbox" class="row-checkbox rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer">
+                    </td>
                     <td class="py-3 px-3 font-semibold text-slate-900">Ward ${r.wardNo}</td>
                     <td class="py-3 px-3 text-slate-600">${r.nameRfi}</td>
                     <td class="py-3 px-3 text-slate-600">${r.nameAfi}</td>
                     <td class="py-3 px-3 font-mono text-xs text-sky-700 bg-sky-50/50 rounded-lg px-2 py-1 inline-block mt-1">${r.accountNumber}</td>
-                    <td class="py-3 px-3 text-slate-500 text-xs">${r.collectionDate}</td>
-                    <td class="py-3 px-3 font-semibold text-emerald-600">Rs. ${r.recoveryAmount.toLocaleString()}</td>
+                    <td class="py-3 px-3 text-slate-500 text-xs">${getRecordEntryDate(r)}</td>
+                    <td class="py-3 px-3 text-slate-700 font-medium text-xs">${normalizeDateStr(r.collectionDate)}</td>
+                    <td class="py-3 px-3 font-semibold text-emerald-600">Rs. ${(Number(r.recoveryAmount) || 0).toLocaleString()}</td>
                     <td class="py-3 px-3">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeStyle(r.status)}">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 border border-slate-200">
                             ${r.status}
                         </span>
                     </td>
                     <td class="py-3 px-3 text-right space-x-1">
-                        <button onclick="promptEditRecord(${index})" class="p-1.5 bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 rounded-lg transition" title="Edit Entry">
+                        <button onclick="initiateRfiAuth('${r._key}', 'edit')" class="p-1.5 bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 rounded-lg transition" title="Edit Entry">
                             <i class="fa-regular fa-pen-to-square"></i>
                         </button>
-                        <button onclick="promptDeleteRecord(${index})" class="p-1.5 bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 rounded-lg transition" title="Delete Entry">
+                        <button onclick="initiateRfiAuth('${r._key}', 'delete')" class="p-1.5 bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 rounded-lg transition" title="Delete Entry">
                             <i class="fa-regular fa-trash-can"></i>
                         </button>
                     </td>
@@ -767,180 +814,15 @@
             `).join('');
         }
 
-        function getStatusBadgeStyle(status) {
-            switch(status) {
-                case 'Full Recovered': return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-                case 'Paying in Installments': return 'bg-sky-50 text-sky-700 border border-sky-200';
-                case 'Disconnected / Not Paying': return 'bg-rose-50 text-rose-700 border border-rose-200';
-                case 'Sewerage Block': return 'bg-purple-50 text-purple-700 border border-purple-200';
-                case 'Notice / Filed Status': return 'bg-amber-50 text-amber-700 border border-amber-200';
-                case 'Warning ⚠️ to Pay Bill': return 'bg-orange-50 text-orange-700 border border-orange-200';
-                default: return 'bg-slate-100 text-slate-700 border border-slate-200';
-            }
-        }
-
-        function updateStats() {
-            const totalCount = records.length;
-            const totalAmount = records.reduce((sum, r) => sum + r.recoveryAmount, 0);
-            const pendingCount = records.filter(r => r.status !== 'Full Recovered').length;
-
-            document.getElementById('stat-total-count').innerText = totalCount;
-            document.getElementById('stat-total-amount').innerText = `Rs. ${totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-            document.getElementById('stat-pending-count').innerText = pendingCount;
-        }
-
-        function renderSummaries() {
-            renderWardSummary();
-            renderRfiSummary();
-            renderAfiSummary();
-        }
-
-        function renderWardSummary() {
-            const tbody = document.getElementById('wardSummaryBody');
-            const tfoot = document.getElementById('wardSummaryFoot');
-
-            if (records.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">No records logged yet</td></tr>';
-                tfoot.innerHTML = '';
-                return;
-            }
-
-            const map = {};
-            records.forEach(r => {
-                if (!map[r.wardNo]) {
-                    map[r.wardNo] = { ward: r.wardNo, subDiv: r.subDivision, entries: 0, accounts: new Set(), full: 0, pending: 0, amount: 0 };
-                }
-                map[r.wardNo].entries++;
-                map[r.wardNo].accounts.add(r.accountNumber);
-                if (r.status === 'Full Recovered') map[r.wardNo].full++;
-                else map[r.wardNo].pending++;
-                map[r.wardNo].amount += r.recoveryAmount;
-            });
-
-            const rows = Object.values(map).sort((a,b) => parseInt(a.ward) - parseInt(b.ward));
+        function initiateRfiAuth(recordKey, actionType) {
+            const target = records.find(r => r._key === recordKey);
+            if (!target) return;
             
-            tbody.innerHTML = rows.map(w => `
-                <tr class="hover:bg-slate-50 transition">
-                    <td class="p-3 font-bold text-slate-800">Ward No ${w.ward}</td>
-                    <td class="p-3 text-slate-600">${w.subDiv}</td>
-                    <td class="p-3 text-center">${w.entries}</td>
-                    <td class="p-3 text-center font-semibold text-sky-700">${w.accounts.size}</td>
-                    <td class="p-3 text-center text-emerald-600 font-medium">${w.full}</td>
-                    <td class="p-3 text-center text-amber-600 font-medium">${w.pending}</td>
-                    <td class="p-3 text-right font-bold text-emerald-600">Rs. ${w.amount.toLocaleString()}</td>
-                </tr>
-            `).join('');
+            pendingRecordKey = recordKey;
+            pendingActionType = actionType;
 
-            const grandEntries = rows.reduce((s, r) => s + r.entries, 0);
-            const grandAmount = rows.reduce((s, r) => s + r.amount, 0);
-            tfoot.innerHTML = `
-                <tr>
-                    <td colspan="2" class="p-3 text-right">Total:</td>
-                    <td class="p-3 text-center">${grandEntries}</td>
-                    <td colspan="3" class="p-3"></td>
-                    <td class="p-3 text-right text-emerald-700">Rs. ${grandAmount.toLocaleString()}</td>
-                </tr>
-            `;
-        }
-
-        function renderRfiSummary() {
-            const tbody = document.getElementById('rfiSummaryBody');
-            const tfoot = document.getElementById('rfiSummaryFoot');
-
-            if (records.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">No records logged yet</td></tr>';
-                tfoot.innerHTML = '';
-                return;
-            }
-
-            const map = {};
-            records.forEach(r => {
-                if (!map[r.nameRfi]) {
-                    map[r.nameRfi] = { rfi: r.nameRfi, wards: new Set(), entries: 0, accounts: new Set(), full: 0, pending: 0, amount: 0 };
-                }
-                map[r.nameRfi].wards.add(r.wardNo);
-                map[r.nameRfi].entries++;
-                map[r.nameRfi].accounts.add(r.accountNumber);
-                if (r.status === 'Full Recovered') map[r.nameRfi].full++;
-                else map[r.nameRfi].pending++;
-                map[r.nameRfi].amount += r.recoveryAmount;
-            });
-
-            const rows = Object.values(map);
-            tbody.innerHTML = rows.map(item => `
-                <tr class="hover:bg-slate-50 transition">
-                    <td class="p-3 font-bold text-slate-800">${item.rfi}</td>
-                    <td class="p-3 text-center"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-xs">Wards: ${[...item.wards].join(', ')}</span></td>
-                    <td class="p-3 text-center">${item.entries}</td>
-                    <td class="p-3 text-center font-semibold text-sky-700">${item.accounts.size}</td>
-                    <td class="p-3 text-center text-emerald-600 font-medium">${item.full}</td>
-                    <td class="p-3 text-center text-amber-600 font-medium">${item.pending}</td>
-                    <td class="p-3 text-right font-bold text-emerald-600">Rs. ${item.amount.toLocaleString()}</td>
-                </tr>
-            `).join('');
-
-            const grandAmount = rows.reduce((s, r) => s + r.amount, 0);
-            tfoot.innerHTML = `
-                <tr>
-                    <td colspan="6" class="p-3 text-right">Grand Total:</td>
-                    <td class="p-3 text-right text-emerald-700">Rs. ${grandAmount.toLocaleString()}</td>
-                </tr>
-            `;
-        }
-
-        function renderAfiSummary() {
-            const tbody = document.getElementById('afiSummaryBody');
-            const tfoot = document.getElementById('afiSummaryFoot');
-
-            if (records.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">No records logged yet</td></tr>';
-                tfoot.innerHTML = '';
-                return;
-            }
-
-            const map = {};
-            records.forEach(r => {
-                const key = r.nameAfi + "_" + r.wardNo;
-                if (!map[key]) {
-                    map[key] = { afi: r.nameAfi, ward: r.wardNo, entries: 0, accounts: new Set(), full: 0, pending: 0, amount: 0 };
-                }
-                map[key].entries++;
-                map[key].accounts.add(r.accountNumber);
-                if (r.status === 'Full Recovered') map[key].full++;
-                else map[key].pending++;
-                map[key].amount += r.recoveryAmount;
-            });
-
-            const rows = Object.values(map);
-            tbody.innerHTML = rows.map(item => `
-                <tr class="hover:bg-slate-50 transition">
-                    <td class="p-3 font-bold text-slate-800">${item.afi}</td>
-                    <td class="p-3">Ward ${item.ward}</td>
-                    <td class="p-3 text-center">${item.entries}</td>
-                    <td class="p-3 text-center font-semibold text-sky-700">${item.accounts.size}</td>
-                    <td class="p-3 text-center text-emerald-600 font-medium">${item.full}</td>
-                    <td class="p-3 text-center text-amber-600 font-medium">${item.pending}</td>
-                    <td class="p-3 text-right font-bold text-emerald-600">Rs. ${item.amount.toLocaleString()}</td>
-                </tr>
-            `).join('');
-
-            const grandAmount = rows.reduce((s, r) => s + r.amount, 0);
-            tfoot.innerHTML = `
-                <tr>
-                    <td colspan="6" class="p-3 text-right">Grand Total:</td>
-                    <td class="p-3 text-right text-emerald-700">Rs. ${grandAmount.toLocaleString()}</td>
-                </tr>
-            `;
-        }
-
-        // RFI-wise Authentication Flow for Edit & Delete
-        let currentAuthRfi = "";
-
-        function requestRfiAuth(rfiName, callback) {
-            currentAuthRfi = rfiName;
-            pendingActionCallback = callback;
-
-            document.getElementById('rfiAuthSub').innerText = `Required Password for RFI: ${rfiName}`;
+            const rfiName = target.nameRfi;
+            document.getElementById('rfiAuthSub').innerText = `Required Password for RFI (${rfiName}):`;
             document.getElementById('rfiInputPassword').value = "";
             document.getElementById('rfiAuthError').classList.add('hidden');
 
@@ -953,197 +835,442 @@
             const modal = document.getElementById('rfiAuthModal');
             modal.classList.add('opacity-0');
             setTimeout(() => modal.classList.add('hidden'), 200);
-            pendingActionCallback = null;
+            pendingRecordKey = "";
+            pendingActionType = "";
         }
 
         function verifyRfiAction(e) {
             e.preventDefault();
-            const enteredPass = document.getElementById('rfiInputPassword').value;
-            const correctPass = rfiPasswords[currentAuthRfi];
+            if (!pendingRecordKey) return;
+
+            const target = records.find(r => r._key === pendingRecordKey);
+            if (!target) {
+                closeRfiModal();
+                return;
+            }
+
+            const rfiName = target.nameRfi;
+            const enteredPass = document.getElementById('rfiInputPassword').value.trim();
+            const correctPass = rfiPasswords[rfiName];
 
             if (correctPass && correctPass === enteredPass) {
+                const targetKey = pendingRecordKey;
+                const targetAction = pendingActionType;
+
                 closeRfiModal();
-                if (pendingActionCallback) pendingActionCallback();
+
+                if (targetAction === 'delete') {
+                    window.deleteRecordFromCloud(targetKey);
+                } else if (targetAction === 'edit') {
+                    document.getElementById('editKey').value = targetKey;
+                    document.getElementById('wardNo').value = String(target.wardNo).trim();
+                    handleWardChange(target.wardNo);
+                    document.getElementById('nameAfi').value = target.nameAfi;
+                    document.getElementById('accountNumber').value = target.accountNumber;
+                    document.getElementById('entryDate').value = getRecordEntryDate(target) || getTodayString();
+                    document.getElementById('collectionDate').value = normalizeDateStr(target.collectionDate);
+                    document.getElementById('recoveryAmount').value = target.recoveryAmount;
+                    document.getElementById('statusSelect').value = target.status;
+                    document.getElementById('remarks').value = target.remarks || "";
+
+                    document.getElementById('form-title').innerText = "Edit Entry Record";
+                    document.getElementById('edit-badge').classList.remove('hidden');
+                    document.getElementById('btnSubmitText').innerText = "Update Record";
+                    document.getElementById('btnSubmitIcon').className = "fa-solid fa-pen text-sm";
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    showToast("Authorized for editing", "success");
+                }
             } else {
                 document.getElementById('rfiAuthError').classList.remove('hidden');
                 document.getElementById('rfiInputPassword').value = '';
             }
         }
 
-        function promptEditRecord(index) {
-            const r = records[index];
-            requestRfiAuth(r.nameRfi, () => {
-                document.getElementById('editIndex').value = index;
-                document.getElementById('wardNo').value = r.wardNo;
-                handleWardChange(r.wardNo);
-                document.getElementById('nameAfi').value = r.nameAfi;
-                document.getElementById('accountNumber').value = r.accountNumber;
-                document.getElementById('collectionDate').value = r.collectionDate;
-                document.getElementById('recoveryAmount').value = r.recoveryAmount;
-                document.getElementById('statusSelect').value = r.status;
-                document.getElementById('remarks').value = r.remarks;
-
-                document.getElementById('form-title').innerText = "Edit Entry Record";
-                document.getElementById('edit-badge').classList.remove('hidden');
-                document.getElementById('btnSubmitText').innerText = "Update Record";
-                document.getElementById('btnSubmitIcon').className = "fa-solid fa-pen text-sm";
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                showToast("Authorized for editing", "success");
-            });
+        function clearAllRecords() {
+            if (records.length === 0) {
+                showToast("No records available to clear.", "error");
+                return;
+            }
+            
+            document.getElementById('deleteAllInputPassword').value = "";
+            document.getElementById('deleteAllAuthError').classList.add('hidden');
+            const modal = document.getElementById('deleteAllModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
         }
 
-        function promptDeleteRecord(index) {
-            const r = records[index];
-            requestRfiAuth(r.nameRfi, () => {
-                showConfirmModal("Delete Entry", "Are you sure you want to delete this log entry? This action cannot be undone.", () => {
-                    records.splice(index, 1);
-                    saveAndRefresh();
-                    showToast("Record deleted successfully", "success");
-                });
+        function closeDeleteAllModal() {
+            const modal = document.getElementById('deleteAllModal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        function verifyDeleteAllAction(e) {
+            e.preventDefault();
+            const enteredPass = document.getElementById('deleteAllInputPassword').value.trim();
+            const aonShahPass = rfiPasswords["Aon Shah"]; // "pakistan"
+
+            if (enteredPass === aonShahPass) {
+                closeDeleteAllModal();
+                window.clearCloudRecords();
+            } else {
+                document.getElementById('deleteAllAuthError').classList.add('hidden');
+                document.getElementById('deleteAllInputPassword').value = '';
+            }
+        }
+
+        // Uses active filtered dataset so MD-level views always stay up to date & accurate
+        function updateStats() {
+            const activeRecords = getFilteredRecords();
+            const totalCount = activeRecords.length;
+            const totalAmount = activeRecords.reduce((sum, r) => sum + (Number(r.recoveryAmount) || 0), 0);
+            const pendingCount = activeRecords.filter(r => r.status !== 'Full Recovered').length;
+
+            document.getElementById('stat-total-count').innerText = totalCount;
+            document.getElementById('stat-total-amount').innerText = `Rs. ${totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('stat-pending-count').innerText = pendingCount;
+        }
+
+        function updateRealTimeSummaries() {
+            const activeRecords = getFilteredRecords();
+            const wardMap = {}, rfiMap = {}, afiMap = {}, dateMap = {};
+
+            activeRecords.forEach(r => {
+                const amt = Number(r.recoveryAmount) || 0;
+                const wKey = String(r.wardNo || 'Unassigned').trim();
+
+                if (!wardMap[wKey]) wardMap[wKey] = { count: 0, amount: 0 };
+                wardMap[wKey].count += 1;
+                wardMap[wKey].amount += amt;
+
+                const rfiName = r.nameRfi || 'Unassigned';
+                if (!rfiMap[rfiName]) rfiMap[rfiName] = { count: 0, amount: 0 };
+                rfiMap[rfiName].count += 1;
+                rfiMap[rfiName].amount += amt;
+
+                const afiName = r.nameAfi || 'Unassigned';
+                if (!afiMap[afiName]) afiMap[afiName] = { count: 0, amount: 0 };
+                afiMap[afiName].count += 1;
+                afiMap[afiName].amount += amt;
+
+                const dKey = normalizeDateStr(r.collectionDate) || 'No Date';
+                if (!dateMap[dKey]) dateMap[dKey] = { count: 0, amount: 0 };
+                dateMap[dKey].count += 1;
+                dateMap[dKey].amount += amt;
             });
+
+            const wardBody = document.getElementById('wardSummaryBody');
+            const wardEntries = Object.entries(wardMap).sort((a,b) => parseInt(a[0]) - parseInt(b[0]));
+            document.getElementById('ward-summary-count').innerText = `${wardEntries.length} Wards`;
+            wardBody.innerHTML = wardEntries.length === 0 ? `<tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>` : wardEntries.map(([ward, data]) => `
+                <tr class="hover:bg-slate-50 transition"><td class="py-2 px-2.5 font-semibold text-slate-800">Ward ${ward}</td><td class="py-2 px-2.5 text-center text-slate-600">${data.count}</td><td class="py-2 px-2.5 text-right font-semibold text-emerald-600">Rs. ${data.amount.toLocaleString()}</td></tr>`).join('');
+
+            const rfiBody = document.getElementById('rfiSummaryBody');
+            const rfiEntries = Object.entries(rfiMap).sort((a,b) => b[1].amount - a[1].amount);
+            document.getElementById('rfi-summary-count').innerText = `${rfiEntries.length} RFIs`;
+            rfiBody.innerHTML = rfiEntries.length === 0 ? `<tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>` : rfiEntries.map(([rfi, data]) => `
+                <tr class="hover:bg-slate-50 transition"><td class="py-2 px-2.5 font-semibold text-slate-800">${rfi}</td><td class="py-2 px-2.5 text-center text-slate-600">${data.count}</td><td class="py-2 px-2.5 text-right font-semibold text-emerald-600">Rs. ${data.amount.toLocaleString()}</td></tr>`).join('');
+
+            const afiBody = document.getElementById('afiSummaryBody');
+            const afiEntries = Object.entries(afiMap).sort((a,b) => b[1].amount - a[1].amount);
+            document.getElementById('afi-summary-count').innerText = `${afiEntries.length} AFIs`;
+            afiBody.innerHTML = afiEntries.length === 0 ? `<tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>` : afiEntries.map(([afi, data]) => `
+                <tr class="hover:bg-slate-50 transition"><td class="py-2 px-2.5 font-semibold text-slate-800 truncate max-w-[140px]" title="${afi}">${afi}</td><td class="py-2 px-2.5 text-center text-slate-600">${data.count}</td><td class="py-2 px-2.5 text-right font-semibold text-emerald-600">Rs. ${data.amount.toLocaleString()}</td></tr>`).join('');
+
+            const dateBody = document.getElementById('dateSummaryBody');
+            const dateEntries = Object.entries(dateMap).sort((a,b) => b[0].localeCompare(a[0]));
+            document.getElementById('date-summary-count').innerText = `${dateEntries.length} Days`;
+            dateBody.innerHTML = dateEntries.length === 0 ? `<tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>` : dateEntries.map(([date, data]) => `
+                <tr class="hover:bg-slate-50 transition"><td class="py-2 px-2.5 font-semibold text-slate-800">${date}</td><td class="py-2 px-2.5 text-center text-slate-600">${data.count}</td><td class="py-2 px-2.5 text-right font-semibold text-emerald-600">Rs. ${data.amount.toLocaleString()}</td></tr>`).join('');
         }
 
         function resetForm() {
             document.getElementById('recordForm').reset();
-            document.getElementById('editIndex').value = "-1";
+            document.getElementById('editKey').value = "";
             document.getElementById('form-title').innerText = "Entry Logging Form";
             document.getElementById('edit-badge').classList.add('hidden');
             document.getElementById('btnSubmitText').innerText = "Add Record";
             document.getElementById('btnSubmitIcon').className = "fa-solid fa-plus text-sm";
+            document.getElementById('entryDate').value = getTodayString();
             document.getElementById('collectionDate').value = getTodayString();
             handleWardChange("");
         }
 
-        function clearAllRecords() {
-            if (records.length === 0) {
-                showToast("No records to clear.", "warning");
+        // --- EXCEL BACKUP IMPORT LOGIC ---
+        function triggerExcelImport() {
+            const input = document.getElementById('excelFileInput');
+            input.value = "";
+            input.click();
+        }
+
+        function handleExcelFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+                    if (!rawRows || rawRows.length === 0) {
+                        showToast("The selected Excel file is empty.", "error");
+                        return;
+                    }
+
+                    const baseTs = Date.now();
+                    parsedImportRecords = rawRows.map((row, idx) => {
+                        const rawWard = String(row.wardNo ?? row['Ward No'] ?? row['Ward'] ?? '').replace(/^Ward\s*(No\.?)?\s*/i, '').trim();
+                        const mapped = wardMappingData.find(item => item.ward === rawWard);
+                        const recDate = normalizeDateStr(row.collectionDate ?? row['Date of Recovery'] ?? row['Recovery Date'] ?? row['Collection Date'] ?? row['Date'] ?? getTodayString());
+                        const entDate = normalizeDateStr(row.entryDate ?? row['Entry Date'] ?? recDate);
+
+                        return {
+                            wardNo: rawWard,
+                            subDivision: String(row.subDivision ?? row['Sub Division'] ?? (mapped ? mapped.subDiv : '')).trim(),
+                            nameRfi: String(row.nameRfi ?? row["Name of RFI's"] ?? row['RFI'] ?? (mapped ? mapped.rfi : '')).trim(),
+                            nameAfi: String(row.nameAfi ?? row["Name of AFI's"] ?? row['AFI'] ?? (mapped ? mapped.afi : '')).trim(),
+                            accountNumber: String(row.accountNumber ?? row['Account ID'] ?? row['Account Number'] ?? '').trim(),
+                            entryDate: entDate,
+                            collectionDate: recDate,
+                            recoveryAmount: parseFloat(String(row.recoveryAmount ?? row['Recovery Amount'] ?? row['Amount'] ?? 0).replace(/,/g, '')) || 0,
+                            status: String(row.status ?? row['Status'] ?? 'Full Recovered').trim(),
+                            remarks: String(row.remarks ?? row['Remarks'] ?? '').trim(),
+                            timestamp: baseTs - idx
+                        };
+                    }).filter(r => r.wardNo !== '' || r.accountNumber !== '');
+
+                    if (parsedImportRecords.length === 0) {
+                        showToast("No valid field records found in file.", "error");
+                        return;
+                    }
+
+                    document.getElementById('importSummarySub').innerText = `${parsedImportRecords.length} valid records ready from "${file.name}"`;
+                    const modal = document.getElementById('importExcelModal');
+                    modal.classList.remove('hidden');
+                    setTimeout(() => modal.classList.remove('opacity-0'), 10);
+                } catch (err) {
+                    console.error("Excel parse error:", err);
+                    showToast("Failed to read Excel file: " + err.message, "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function closeImportModal() {
+            const modal = document.getElementById('importExcelModal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+            parsedImportRecords = [];
+        }
+
+        function confirmExcelImport(mode) {
+            if (!parsedImportRecords || parsedImportRecords.length === 0) {
+                closeImportModal();
                 return;
             }
-            showConfirmModal("Clear All Records", "Are you sure you want to delete ALL logged field records? This will clear all data.", () => {
-                records = [];
-                saveAndRefresh();
-                showToast("All records cleared.", "success");
-            });
+            const recordsToUpload = [...parsedImportRecords];
+            closeImportModal();
+            window.importRecordsToCloud(recordsToUpload, mode);
+        }
+
+function getFilteredExportData() {
+            const filtered = getFilteredRecords();
+            return filtered.map(({ _key, timestamp, ...rest }) => ({
+                ...rest,
+                entryDate: getRecordEntryDate(rest)
+            }));
         }
 
         function exportExcel() {
-            if (records.length === 0) {
-                showToast("No data available to export.", "warning");
+            const activeData = getFilteredExportData();
+            if (activeData.length === 0) {
+                showToast("No records available for the selected filter.", "error");
                 return;
             }
+            
+            const wardFilter = document.getElementById('filterWard').value;
+            const dateFilter = document.getElementById('filterDate').value;
+            let fileSuffix = getTodayString();
+            if (wardFilter) fileSuffix = `Ward_${wardFilter}_${fileSuffix}`;
+            else if (dateFilter) fileSuffix = `Date_${dateFilter}_${fileSuffix}`;
 
-            const dataToExport = records.map((r, idx) => ({
-                "Sr.#": idx + 1,
-                "Ward No": r.wardNo,
-                "Sub Division": r.subDivision,
-                "RFI Name": r.nameRfi,
-                "AFI Name": r.nameAfi,
-                "Account ID": r.accountNumber,
-                "Collection Date": r.collectionDate,
-                "Recovery Amount (Rs.)": r.recoveryAmount,
-                "Status": r.status,
-                "Remarks": r.remarks
-            }));
-
-            const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+            const worksheet = XLSX.utils.json_to_sheet(activeData);
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "Field Log");
-            XLSX.writeFile(workbook, `Field_Supervisor_Log_${getTodayString()}.xlsx`);
-            showToast("Excel file downloaded successfully!", "success");
+            XLSX.writeFile(workbook, `Field_Log_${fileSuffix}.xlsx`);
+            showToast("Filtered Excel downloaded successfully!", "success");
         }
 
         function exportCSV() {
-            if (records.length === 0) {
-                showToast("No data available to export.", "warning");
+            const activeData = getFilteredExportData();
+            if (activeData.length === 0) {
+                showToast("No records available for the selected filter.", "error");
                 return;
             }
-            const dataToExport = records.map((r, idx) => ({
-                "Sr.#": idx + 1,
-                "Ward No": r.wardNo,
-                "Sub Division": r.subDivision,
-                "RFI Name": r.nameRfi,
-                "AFI Name": r.nameAfi,
-                "Account ID": r.accountNumber,
-                "Collection Date": r.collectionDate,
-                "Recovery Amount": r.recoveryAmount,
-                "Status": r.status,
-                "Remarks": r.remarks
-            }));
-            const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+
+            const wardFilter = document.getElementById('filterWard').value;
+            const dateFilter = document.getElementById('filterDate').value;
+            let fileSuffix = getTodayString();
+            if (wardFilter) fileSuffix = `Ward_${wardFilter}_${fileSuffix}`;
+            else if (dateFilter) fileSuffix = `Date_${dateFilter}_${fileSuffix}`;
+
+            const worksheet = XLSX.utils.json_to_sheet(activeData);
             const csvOutput = XLSX.utils.sheet_to_csv(worksheet);
             const blob = new Blob([csvOutput], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
-            link.setAttribute("download", `Field_Supervisor_Log_${getTodayString()}.csv`);
+            link.setAttribute("download", `Field_Log_${fileSuffix}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            showToast("CSV file exported successfully!", "success");
+            showToast("Filtered CSV downloaded successfully!", "success");
         }
-
         function copyToClipboard() {
-            if (records.length === 0) {
-                showToast("No data available to copy.", "warning");
-                return;
-            }
-            const tsvContent = records.map(r => 
-                [r.wardNo, r.subDivision, r.nameRfi, r.nameAfi, r.accountNumber, r.collectionDate, r.recoveryAmount, r.status, r.remarks].join("\t")
-            ).join("\n");
-            
-            navigator.clipboard.writeText(tsvContent).then(() => {
-                showToast("Copied to clipboard! You can now paste directly into Microsoft Excel.", "success");
-            }).catch(err => {
-                showToast("Failed to copy data.", "warning");
-            });
+            if (records.length === 0) return;
+            const tsvContent = getCleanExportData().map(r => Object.values(r).join("\t")).join("\n");
+            navigator.clipboard.writeText(tsvContent).then(() => showToast("Copied to clipboard!", "success"));
         }
 
-        // Custom Modal handlers
-        function showConfirmModal(title, message, onConfirm) {
-            const modal = document.getElementById('modal-container');
-            document.getElementById('modal-title').innerText = title;
-            document.getElementById('modal-message').innerText = message;
-            
-            modal.classList.remove('hidden');
-            setTimeout(() => modal.classList.remove('opacity-0'), 10);
-
-            const confirmBtn = document.getElementById('modal-confirm-btn');
-            const cancelBtn = document.getElementById('modal-cancel-btn');
-
-            const closeModal = () => {
-                modal.classList.add('opacity-0');
-                setTimeout(() => modal.classList.add('hidden'), 200);
-                confirmBtn.replaceWith(confirmBtn.cloneNode(true));
-                cancelBtn.replaceWith(cancelBtn.cloneNode(true));
-            };
-
-            confirmBtn.onclick = () => {
-                onConfirm();
-                closeModal();
-            };
-            cancelBtn.onclick = closeModal;
-            modal.onclick = (e) => {
-                if (e.target === modal) closeModal();
-            };
-        }
-
-        // Toast Notification helper
         function showToast(message, type = "success") {
             const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toast-message');
-            const toastIcon = document.getElementById('toast-icon');
-
-            toastMsg.innerText = message;
-            if (type === "success") {
-                toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-xl";
-            } else {
-                toastIcon.className = "fa-solid fa-triangle-exclamation text-amber-400 text-xl";
-            }
-
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-message').innerText = message;
+            icon.className = type === "error"
+                ? "fa-solid fa-circle-exclamation text-rose-400 text-xl"
+                : "fa-solid fa-circle-check text-emerald-400 text-xl";
             toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3500);
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
         }
+    </script>
+
+    <!-- FIREBASE REAL-TIME CLOUD SYNC MODULE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics.js";
+        import { getDatabase, ref, onValue, push, set, update, remove } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOlSvYOPtClCVFieZF31xhKBuq-vvtTcs",
+            authDomain: "wasa-field-supervisor-pwa.firebaseapp.com",
+            databaseURL: "https://wasa-field-supervisor-pwa-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "wasa-field-supervisor-pwa",
+            storageBucket: "wasa-field-supervisor-pwa.firebasestorage.app",
+            messagingSenderId: "1015764899812",
+            appId: "1:1015764899812:web:e227e734bbb176bc2c59f1",
+            measurementId: "G-JPRF47MM34"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        const db = getDatabase(app);
+
+        const recordsRef = ref(db, 'global_field_records');
+        const connectedRef = ref(db, '.info/connected');
+
+        // Monitor live Firebase connection status
+        onValue(connectedRef, (snap) => {
+            const badge = document.getElementById('syncStatusBadge');
+            const dot = document.getElementById('syncStatusDot');
+            const text = document.getElementById('syncStatusText');
+
+            if (snap.val() === true) {
+                badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                text.innerText = "Live Sync On";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200";
+                dot.className = "w-2 h-2 rounded-full bg-rose-500 animate-pulse";
+                text.innerText = "Offline";
+            }
+        });
+
+        // Listen for real-time updates across all devices
+        onValue(recordsRef, (snapshot) => {
+            const data = snapshot.val();
+            if (!data) {
+                records = [];
+            } else if (Array.isArray(data)) {
+                records = data.filter(Boolean).map((item, idx) => ({ ...item, _key: String(idx) }));
+            } else {
+                records = Object.entries(data)
+                    .map(([key, val]) => ({ ...val, _key: key }))
+                    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            }
+            renderTable();
+            updateStats();
+            updateRealTimeSummaries();
+        }, (error) => {
+            console.error("Firebase read error:", error);
+            showToast("Database permission error: " + error.message, "error");
+        });
+
+        window.addRecordToCloud = function(record) {
+            const newRef = push(recordsRef);
+            set(newRef, record)
+                .then(() => showToast("Saved & synced to cloud!", "success"))
+                .catch((err) => {
+                    console.error("Add error:", err);
+                    showToast("Sync failed: " + err.message, "error");
+                });
+        };
+
+        window.updateRecordInCloud = function(key, record) {
+            update(ref(db, `global_field_records/${key}`), record)
+                .then(() => showToast("Record updated in cloud!", "success"))
+                .catch((err) => {
+                    console.error("Update error:", err);
+                    showToast("Update failed: " + err.message, "error");
+                });
+        };
+
+        window.deleteRecordFromCloud = function(key) {
+            remove(ref(db, `global_field_records/${key}`))
+                .then(() => showToast("Record deleted from cloud!", "success"))
+                .catch((err) => {
+                    console.error("Delete error:", err);
+                    showToast("Delete failed: " + err.message, "error");
+                });
+        };
+
+        window.clearCloudRecords = function() {
+            set(recordsRef, null)
+                .then(() => showToast("All cloud records cleared.", "success"))
+                .catch((err) => {
+                    console.error("Clear error:", err);
+                    showToast("Clear failed: " + err.message, "error");
+                });
+        };
+
+        window.importRecordsToCloud = function(importedList, mode = 'replace') {
+            if (mode === 'replace') {
+                const bulkObj = {};
+                importedList.forEach(item => {
+                    const newKey = push(recordsRef).key;
+                    bulkObj[newKey] = item;
+                });
+                set(recordsRef, bulkObj)
+                    .then(() => showToast(`Restored ${importedList.length} records from Excel!`, "success"))
+                    .catch((err) => {
+                        console.error("Import replace error:", err);
+                        showToast("Import failed: " + err.message, "error");
+                    });
+            } else {
+                const updates = {};
+                importedList.forEach(item => {
+                    const newKey = push(recordsRef).key;
+                    updates[newKey] = item;
+                });
+                update(recordsRef, updates)
+                    .then(() => showToast(`Imported & added ${importedList.length} records!`, "success"))
+                    .catch((err) => {
+                        console.error("Import append error:", err);
+                        showToast("Import failed: " + err.message, "error");
+                    });
+            }
+        };
     </script>
 </body>
 </html>
