@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-title" content="Field Supervisor">
     <!-- Project Console: https://console.firebase.google.com/project/wasa-field-supervisor-pwa/overview -->
     <!-- Hosting URL: https://moazzamhabib.github.io/WASA-fieldstaff-app/ -->
-    <title>Field Supervisor Assistant</title>
+    <title>Field Supervisor Assistant — AI Enabled</title>
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- SheetJS (xlsx) for native Excel file generation & import -->
+    <!-- SheetJS (xlsx) for native Excel file generation -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <script>
@@ -98,6 +98,49 @@
         </div>
     </div>
 
+    <!-- AI Settings Modal -->
+    <div id="aiSettingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-violet-100 space-y-4">
+            <div class="flex items-center space-x-3 text-violet-700">
+                <div class="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">AI Automation Settings</h3>
+                    <p class="text-xs text-slate-500">Supports new Google AI Studio Auth Keys (AQ...)</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Gemini API Key *</label>
+                    <input type="password" id="geminiApiKeyInput" placeholder="AQ.Ab8RN6... or AIzaSy..."
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:bg-white transition">
+                    <p class="text-[11px] text-slate-400 mt-1">Stored locally in your browser only. Never uploaded to Firebase.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Gemini Model</label>
+                    <select id="geminiModelSelect"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:bg-white transition">
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast &amp; Free Tier)</option>
+                        <option value="gemini-3.8-flash">gemini-3.8-flash (Balanced Intelligence)</option>
+                        <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeAiSettings()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl transition">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="saveAiSettings()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-medium rounded-xl transition shadow-md shadow-violet-600/20">
+                        Save &amp; Activate AI
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- RFI Password Verification Modal -->
     <div id="rfiAuthModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 space-y-4">
@@ -170,44 +213,8 @@
         </div>
     </div>
 
-    <!-- Import Excel Confirmation Modal -->
-    <div id="importExcelModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-            <div class="flex items-center space-x-3 text-indigo-600">
-                <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-xl">
-                    <i class="fa-solid fa-file-import"></i>
-                </div>
-                <div>
-                    <h3 class="font-bold text-slate-900 text-base">Import Excel Backup</h3>
-                    <p id="importSummarySub" class="text-xs text-slate-500">0 valid records found in file</p>
-                </div>
-            </div>
-            
-            <p class="text-xs text-slate-600 leading-relaxed">
-                Choose how you want to restore the records from your Excel file into the live cloud system:
-            </p>
-
-            <div class="space-y-2 pt-1">
-                <button type="button" onclick="confirmExcelImport('replace')" class="w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-rotate"></i>
-                    <span>Replace All Live Records (Exact Restore)</span>
-                </button>
-                <button type="button" onclick="confirmExcelImport('append')" class="w-full px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Add / Append to Existing Live Records</span>
-                </button>
-                <button type="button" onclick="closeImportModal()" class="w-full px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium rounded-xl transition">
-                    Cancel
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Hidden File Input for Excel Import -->
-    <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleExcelFileSelect(event)">
-
     <!-- Toast Banner -->
-    <div id="toast" class="fixed top-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 max-w-sm w-full bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center space-x-3">
+    <div id="toast" class="fixed top-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 max-w-sm w-full bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center space-x-3 pointer-events-none">
         <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
         <div class="flex-1 text-sm font-medium" id="toast-message">Action completed successfully</div>
     </div>
@@ -220,24 +227,29 @@
                     <i class="fa-solid fa-clipboard-user text-lg"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Field Supervisor PWA</h1>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Field Supervisor PWA</h1>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">
+                            <i class="fa-solid fa-sparkles"></i> AI Ready
+                        </span>
+                    </div>
                     <p class="text-xs text-slate-500 hidden sm:block">Ward, RFI, AFI & Recovery Management</p>
                 </div>
             </div>
             
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2">
                 <!-- Live Sync Status Pill -->
                 <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                     <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                     <span id="syncStatusText">Connecting...</span>
                 </span>
 
-                <button onclick="triggerExcelImport()" title="Import Excel Backup" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
-                    <i class="fa-solid fa-file-import"></i>
-                    <span class="hidden sm:inline">Import</span>
+                <button onclick="openAiSettings()" class="bg-violet-600 hover:bg-violet-700 text-white font-medium text-xs px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-robot"></i>
+                    <span id="aiHeaderBadge">AI Key</span>
                 </button>
 
-                <button onclick="exportExcel()" title="Download Excel" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-file-excel"></i>
                     <span class="hidden sm:inline">Excel</span>
                 </button>
@@ -246,326 +258,391 @@
     </header>
 
     <!-- Main Workspace -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Left Column: Form and Stats -->
-        <div class="lg:col-span-5 space-y-6">
-            
-            <!-- Summary Stats Card -->
-            <div class="grid grid-cols-3 gap-3">
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Entries</span>
-                    <span id="stat-total-count" class="text-xl font-bold text-slate-900 mt-1">0</span>
-                </div>
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Collected</span>
-                    <span id="stat-total-amount" class="text-xl font-bold text-emerald-600 mt-1">Rs. 0.00</span>
-                </div>
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pending</span>
-                    <span id="stat-pending-count" class="text-xl font-bold text-amber-600 mt-1">0</span>
-                </div>
-            </div>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 space-y-6">
 
-            <!-- Entry Form Card -->
-            <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6">
-                <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
-                    <h2 id="form-title" class="font-bold text-slate-900 text-base">Entry Logging Form</h2>
-                    <span id="edit-badge" class="hidden text-xs bg-amber-50 text-amber-700 font-medium px-2.5 py-0.5 rounded-full border border-amber-200">Editing Mode</span>
-                </div>
-
-                <form id="recordForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
-                    <input type="hidden" id="editKey" value="">
-
-                    <!-- Ward Number Selection -->
+        <!-- AI Supervisor Assistant Panel -->
+        <section class="bg-gradient-to-r from-violet-50 via-purple-50 to-indigo-50 rounded-3xl border border-violet-200 shadow-xs p-5 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-violet-600 text-white flex items-center justify-center shadow-md shadow-violet-600/25 shrink-0">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Ward No *</label>
-                        <select id="wardNo" required onchange="handleWardChange(this.value)" 
-                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                            <option value="">Select Ward...</option>
-                        </select>
-                    </div>
-
-                    <!-- Auto Sub Division -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Sub Division (Auto)</label>
-                        <input type="text" id="subDivision" readonly placeholder="Auto-populated from Ward"
-                            class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
-                    </div>
-
-                    <!-- Auto RFI Name -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Name of RFI's (Auto)</label>
-                        <input type="text" id="nameRfi" readonly placeholder="Auto-populated from Ward"
-                            class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
-                    </div>
-
-                    <!-- Auto AFI Name -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Name of AFI's (Auto)</label>
-                        <input type="text" id="nameAfi" readonly placeholder="Auto-populated from Ward"
-                            class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
-                    </div>
-
-                    <!-- Account ID -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Account ID / Number *</label>
-                        <input type="text" id="accountNumber" required placeholder="e.g. ACC-849201"
-                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- System Entry Date (Auto Today) -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Entry Date (Auto)</label>
-                            <input type="date" id="entryDate" readonly 
-                                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-600 cursor-not-allowed">
-                        </div>
-
-                        <!-- Date of Recovery -->
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Date of Recovery *</label>
-                            <input type="date" id="collectionDate" required 
-                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                        </div>
-                    </div>
-
-                    <!-- Recovery Amount -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Recovery Amount (Rs.) *</label>
-                        <input type="number" id="recoveryAmount" step="0.01" min="0" required placeholder="0.00" 
-                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                    </div>
-
-                    <!-- Status Dropdown -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Status *</label>
-                        <select id="statusSelect" required onchange="handleStatusChange(this.value)"
-                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
-                            <option value="Full Recovered">Full Recovered</option>
-                            <option value="Paying in Installments">Paying in Installments</option>
-                            <option value="Disconnected / Not Paying">Disconnected / Not Paying</option>
-                            <option value="Sewerage Block">Sewerage Block</option>
-                            <option value="Notice / Filed Status">Notice / Filed Status</option>
-                            <option value="Warning ⚠️ to Pay Bill">Warning ⚠️ to Pay Bill</option>
-                        </select>
-                    </div>
-
-                    <!-- Remarks -->
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Field Remarks / Notes</label>
-                        <textarea id="remarks" rows="2" placeholder="Add any additional site observations..."
-                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition"></textarea>
-                    </div>
-
-                    <!-- Form Action Buttons -->
-                    <div class="flex items-center gap-3 pt-2">
-                        <button type="submit" id="btnSubmit" 
-                            class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-sky-600/20 transition flex items-center justify-center gap-2 active:scale-95">
-                            <i id="btnSubmitIcon" class="fa-solid fa-plus text-sm"></i>
-                            <span id="btnSubmitText">Add Record</span>
-                        </button>
-                        <button type="button" onclick="resetForm()" 
-                            class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold rounded-xl transition">
-                            Reset
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Right Column: Table & Filters -->
-        <div class="lg:col-span-7 flex flex-col space-y-6">
-            
-            <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
-                    <div>
-                        <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
-                            <span>Field Log Entries</span>
-                            <span id="badge-count" class="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-0.5 rounded-full border border-slate-200">0</span>
+                        <h2 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                            <span>AI Field Recovery Copilot</span>
+                            <span id="aiModelPill" class="text-[10px] font-semibold bg-white text-violet-700 px-2 py-0.5 rounded-full border border-violet-200">gemini-3.5-flash-lite</span>
                         </h2>
-                    </div>
-
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <button onclick="exportExcel()" 
-                            class="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 active:scale-95">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>Download Excel</span>
-                        </button>
-
-                        <button onclick="triggerExcelImport()" 
-                            class="flex-1 sm:flex-none px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 active:scale-95">
-                            <i class="fa-solid fa-file-import"></i>
-                            <span>Import Excel</span>
-                        </button>
-
-                        <button onclick="copyToClipboard()" 
-                            class="flex-1 sm:flex-none px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 font-medium text-xs rounded-xl border border-sky-200 transition flex items-center justify-center gap-1.5 active:scale-95">
-                            <i class="fa-regular fa-copy"></i>
-                            <span>Copy for Excel</span>
-                        </button>
-
-                        <button onclick="exportCSV()" 
-                            class="flex-1 sm:flex-none px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 active:scale-95">
-                            <i class="fa-solid fa-file-csv text-slate-600"></i>
-                            <span>Export CSV</span>
-                        </button>
-
-                        <button onclick="clearAllRecords()" title="Clear All Logged Data" 
-                            class="p-2 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-xl border border-slate-200 hover:border-rose-200 transition">
-                            <i class="fa-regular fa-trash-can"></i>
-                        </button>
+                        <p class="text-xs text-slate-600">Type a field note to auto-fill the form, filter records in plain English, or generate recovery briefings.</p>
                     </div>
                 </div>
 
-                <!-- Filters -->
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4 bg-slate-50 p-3 rounded-2xl border border-slate-200 items-end">
-                    <div class="sm:col-span-5">
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter by Ward</label>
-                        <select id="filterWard" onchange="applyFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
-                            <option value="">All Wards</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-5">
-                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter by Date of Entry</label>
-                        <input type="date" id="filterDate" onchange="applyFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="button" onclick="resetFilters()" title="Clear Filters" class="w-full bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs py-1.5 px-2.5 rounded-xl border border-slate-200 transition flex items-center justify-center gap-1">
-                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
-                            <span>Clear</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Table with Vertical Scroll Wrapper -->
-                <div class="max-h-[550px] overflow-y-auto overflow-x-auto custom-scrollbar flex-1 -mx-5 sm:mx-0 border border-slate-100 rounded-2xl">
-                    <table class="w-full text-left text-sm border-collapse min-w-[780px]">
-                        <thead class="sticky top-0 bg-slate-50 z-10 shadow-xs">
-                            <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                <th class="py-3 px-3 w-10 text-center bg-slate-50">
-                                    <input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" title="Select All Entries" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer">
-                                </th>
-                                <th class="py-3 px-3 bg-slate-50">Ward</th>
-                                <th class="py-3 px-3 bg-slate-50">RFI</th>
-                                <th class="py-3 px-3 bg-slate-50">AFI</th>
-                                <th class="py-3 px-3 bg-slate-50">Account ID</th>
-                                <th class="py-3 px-3 bg-slate-50">Entry Date</th>
-                                <th class="py-3 px-3 bg-slate-50">Recovery Date</th>
-                                <th class="py-3 px-3 bg-slate-50">Amount</th>
-                                <th class="py-3 px-3 bg-slate-50">Status</th>
-                                <th class="py-3 px-3 text-right bg-slate-50">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="logTableBody" class="divide-y divide-slate-100 bg-white">
-                        </tbody>
-                    </table>
-                </div>
-
-                <div id="emptyState" class="py-16 text-center space-y-3">
-                    <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 inline-flex items-center justify-center text-2xl">
-                        <i class="fa-regular fa-folder-open"></i>
-                    </div>
-                    <p class="text-sm font-medium text-slate-500">No data collected yet or matching filter</p>
-                    <p class="text-xs text-slate-400 max-w-xs mx-auto">Select a Ward, RFI, and AFI combination to start logging your field collections.</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runAiDailyBriefing()" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold rounded-xl shadow-xs transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>Daily Briefing</span>
+                    </button>
+                    <button onclick="runAiRfiPerformance()" class="px-3 py-1.5 bg-white hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-ranking-star"></i>
+                        <span>RFI Audit</span>
+                    </button>
+                    <button onclick="runAiWarningNotice()" class="px-3 py-1.5 bg-white hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                        <span>Defaulter Notice</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Real-Time Analytical Summaries Section -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Ward Wise Summary Card -->
-                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
-                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
-                        <span><i class="fa-solid fa-map-location-dot text-sky-600 mr-2"></i> Ward-wise Summary</span>
-                        <span id="ward-summary-count" class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full font-semibold">0 Wards</span>
-                    </h3>
-                    <div class="overflow-x-auto custom-scrollbar max-h-56">
-                        <table class="w-full text-left text-xs">
-                            <thead>
-                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
-                                    <th class="py-2 px-2.5">Ward</th>
-                                    <th class="py-2 px-2.5 text-center">Entries</th>
-                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
-                                </tr>
-                            </thead>
-                            <tbody id="wardSummaryBody" class="divide-y divide-slate-100 text-slate-700">
-                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- RFI Wise Summary Card -->
-                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
-                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
-                        <span><i class="fa-solid fa-user-tie text-emerald-600 mr-2"></i> RFI-wise Summary</span>
-                        <span id="rfi-summary-count" class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">0 RFIs</span>
-                    </h3>
-                    <div class="overflow-x-auto custom-scrollbar max-h-56">
-                        <table class="w-full text-left text-xs">
-                            <thead>
-                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
-                                    <th class="py-2 px-2.5">RFI Name</th>
-                                    <th class="py-2 px-2.5 text-center">Entries</th>
-                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
-                                </tr>
-                            </thead>
-                            <tbody id="rfiSummaryBody" class="divide-y divide-slate-100 text-slate-700">
-                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- AFI Wise Summary Card -->
-                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
-                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
-                        <span><i class="fa-solid fa-users-gear text-indigo-600 mr-2"></i> AFI-wise Summary</span>
-                        <span id="afi-summary-count" class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">0 AFIs</span>
-                    </h3>
-                    <div class="overflow-x-auto custom-scrollbar max-h-56">
-                        <table class="w-full text-left text-xs">
-                            <thead>
-                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
-                                    <th class="py-2 px-2.5">AFI Name</th>
-                                    <th class="py-2 px-2.5 text-center">Entries</th>
-                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
-                                </tr>
-                            </thead>
-                            <tbody id="afiSummaryBody" class="divide-y divide-slate-100 text-slate-700">
-                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Date Wise Summary Card -->
-                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
-                    <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
-                        <span><i class="fa-regular fa-calendar-days text-amber-600 mr-2"></i> Date-wise Collection Summary</span>
-                        <span id="date-summary-count" class="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-semibold">0 Days</span>
-                    </h3>
-                    <div class="overflow-x-auto custom-scrollbar max-h-56">
-                        <table class="w-full text-left text-xs">
-                            <thead>
-                                <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
-                                    <th class="py-2 px-2.5">Recovery Date</th>
-                                    <th class="py-2 px-2.5 text-center">Entries</th>
-                                    <th class="py-2 px-2.5 text-right">Total Recovered</th>
-                                </tr>
-                            </thead>
-                            <tbody id="dateSummaryBody" class="divide-y divide-slate-100 text-slate-700">
-                                <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+            <!-- AI Smart Command Input -->
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="aiCommandInput"
+                    placeholder="Try: 'Log Ward 20 account ACC-9921 recovered 4500 full recovered' OR 'Filter Ward 34 today'"
+                    onkeydown="if(event.key==='Enter') handleAiSmartCommand()"
+                    class="flex-1 bg-white border border-violet-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <div class="flex gap-2">
+                    <button onclick="runAiQuickEntry()" class="flex-1 sm:flex-none px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>AI Auto-Fill Form</span>
+                    </button>
+                    <button onclick="runAiSmartFilter()" class="flex-1 sm:flex-none px-4 py-2.5 bg-violet-700 hover:bg-violet-800 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs">
+                        <i class="fa-solid fa-filter"></i>
+                        <span>AI Filter</span>
+                    </button>
                 </div>
             </div>
 
+            <!-- AI Output Box -->
+            <div id="aiOutputBox" class="hidden bg-white rounded-2xl border border-violet-200 p-4 space-y-2 shadow-xs">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span id="aiOutputTitle" class="text-xs font-bold text-violet-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-sparkles"></i> AI Analysis
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="copyAiOutput()" class="text-xs px-2.5 py-1 bg-violet-50 hover:bg-violet-100 text-violet-700 rounded-lg font-medium transition">
+                            <i class="fa-regular fa-copy mr-1"></i>Copy
+                        </button>
+                        <button onclick="document.getElementById('aiOutputBox').classList.add('hidden')" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg font-medium transition">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+                <div id="aiOutputContent" class="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed"></div>
+            </div>
+        </section>
+
+        <!-- Main Grid: Form + Logs -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Column: Form and Stats -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Summary Stats Card -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Entries</span>
+                        <span id="stat-total-count" class="text-xl font-bold text-slate-900 mt-1">0</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Collected</span>
+                        <span id="stat-total-amount" class="text-xl font-bold text-emerald-600 mt-1">Rs. 0.00</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pending</span>
+                        <span id="stat-pending-count" class="text-xl font-bold text-amber-600 mt-1">0</span>
+                    </div>
+                </div>
+
+                <!-- Entry Form Card -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <h2 id="form-title" class="font-bold text-slate-900 text-base">Entry Logging Form</h2>
+                        <span id="edit-badge" class="hidden text-xs bg-amber-50 text-amber-700 font-medium px-2.5 py-0.5 rounded-full border border-amber-200">Editing Mode</span>
+                    </div>
+
+                    <form id="recordForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="editKey" value="">
+
+                        <!-- Ward Number Selection -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Ward No *</label>
+                            <select id="wardNo" required onchange="handleWardChange(this.value)" 
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                                <option value="">Select Ward...</option>
+                            </select>
+                        </div>
+
+                        <!-- Auto Sub Division -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Sub Division (Auto)</label>
+                            <input type="text" id="subDivision" readonly placeholder="Auto-populated from Ward"
+                                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
+                        </div>
+
+                        <!-- Auto RFI Name -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Name of RFI's (Auto)</label>
+                            <input type="text" id="nameRfi" readonly placeholder="Auto-populated from Ward"
+                                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
+                        </div>
+
+                        <!-- Auto AFI Name -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Name of AFI's (Auto)</label>
+                            <input type="text" id="nameAfi" readonly placeholder="Auto-populated from Ward"
+                                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed">
+                        </div>
+
+                        <!-- Account ID -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Account ID / Number *</label>
+                            <input type="text" id="accountNumber" required placeholder="e.g. ACC-849201"
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Collection Date -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Collection Date *</label>
+                                <input type="date" id="collectionDate" required 
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                            </div>
+
+                            <!-- Recovery Amount -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Recovery Amount (Rs.) *</label>
+                                <input type="number" id="recoveryAmount" step="0.01" min="0" required placeholder="0.00" 
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                            </div>
+                        </div>
+
+                        <!-- Status Dropdown -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Status *</label>
+                            <select id="statusSelect" required onchange="handleStatusChange(this.value)"
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition">
+                                <option value="Full Recovered">Full Recovered</option>
+                                <option value="Paying in Installments">Paying in Installments</option>
+                                <option value="Disconnected / Not Paying">Disconnected / Not Paying</option>
+                                <option value="Sewerage Block">Sewerage Block</option>
+                                <option value="Notice / Filed Status">Notice / Filed Status</option>
+                                <option value="Warning ⚠️ to Pay Bill">Warning ⚠️ to Pay Bill</option>
+                            </select>
+                        </div>
+
+                        <!-- Remarks -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Field Remarks / Notes</label>
+                            <textarea id="remarks" rows="2" placeholder="Add any additional site observations..."
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition"></textarea>
+                        </div>
+
+                        <!-- Form Action Buttons -->
+                        <div class="flex items-center gap-3 pt-2">
+                            <button type="submit" id="btnSubmit" 
+                                class="flex-1 bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-sky-600/20 transition flex items-center justify-center gap-2 active:scale-95">
+                                <i id="btnSubmitIcon" class="fa-solid fa-plus text-sm"></i>
+                                <span id="btnSubmitText">Add Record</span>
+                            </button>
+                            <button type="button" onclick="resetForm()" 
+                                class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold rounded-xl transition">
+                                Reset
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Column: Table & Filters -->
+            <div class="lg:col-span-7 flex flex-col space-y-6">
+                
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                                <span>Field Log Entries</span>
+                                <span id="badge-count" class="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-0.5 rounded-full border border-slate-200">0</span>
+                            </h2>
+                        </div>
+
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button onclick="exportExcel()" 
+                                class="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 active:scale-95">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Download Excel</span>
+                            </button>
+
+                            <button onclick="copyToClipboard()" 
+                                class="flex-1 sm:flex-none px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 font-medium text-xs rounded-xl border border-sky-200 transition flex items-center justify-center gap-1.5 active:scale-95">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copy for Excel</span>
+                            </button>
+
+                            <button onclick="exportCSV()" 
+                                class="flex-1 sm:flex-none px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 active:scale-95">
+                                <i class="fa-solid fa-file-csv text-slate-600"></i>
+                                <span>Export CSV</span>
+                            </button>
+
+                            <button onclick="clearAllRecords()" title="Clear All Logged Data" 
+                                class="p-2 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-xl border border-slate-200 hover:border-rose-200 transition">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter by Ward</label>
+                            <select id="filterWard" onchange="applyFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <option value="">All Wards</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter by Collection Date</label>
+                            <input type="date" id="filterDate" onchange="applyFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Filter by Status</label>
+                            <select id="filterStatus" onchange="applyFilters()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <option value="">All Statuses</option>
+                                <option value="Full Recovered">Full Recovered</option>
+                                <option value="Paying in Installments">Paying in Installments</option>
+                                <option value="Disconnected / Not Paying">Disconnected / Not Paying</option>
+                                <option value="Sewerage Block">Sewerage Block</option>
+                                <option value="Notice / Filed Status">Notice / Filed Status</option>
+                                <option value="Warning ⚠️ to Pay Bill">Warning ⚠️ to Pay Bill</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="overflow-x-auto custom-scrollbar flex-1 -mx-5 sm:mx-0">
+                        <table class="w-full text-left text-sm border-collapse min-w-[700px]">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3 px-3 w-10 text-center">
+                                        <input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAll(this)" title="Select All Entries" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer">
+                                    </th>
+                                    <th class="py-3 px-3">Ward</th>
+                                    <th class="py-3 px-3">RFI</th>
+                                    <th class="py-3 px-3">AFI</th>
+                                    <th class="py-3 px-3">Account ID</th>
+                                    <th class="py-3 px-3">Date</th>
+                                    <th class="py-3 px-3">Amount</th>
+                                    <th class="py-3 px-3">Status</th>
+                                    <th class="py-3 px-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logTableBody" class="divide-y divide-slate-100">
+                            </tbody>
+                        </table>
+
+                        <div id="emptyState" class="py-16 text-center space-y-3">
+                            <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 inline-flex items-center justify-center text-2xl">
+                                <i class="fa-regular fa-folder-open"></i>
+                            </div>
+                            <p class="text-sm font-medium text-slate-500">No data collected yet or matching filter</p>
+                            <p class="text-xs text-slate-400 max-w-xs mx-auto">Select a Ward, RFI, and AFI combination to start logging your field collections.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-Time Analytical Summaries Section -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Ward Wise Summary Card -->
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                        <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-map-location-dot text-sky-600 mr-2"></i> Ward-wise Summary</span>
+                            <span id="ward-summary-count" class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded-full font-semibold">0 Wards</span>
+                        </h3>
+                        <div class="overflow-x-auto custom-scrollbar max-h-56">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                        <th class="py-2 px-2.5">Ward</th>
+                                        <th class="py-2 px-2.5 text-center">Entries</th>
+                                        <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="wardSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- RFI Wise Summary Card -->
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                        <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-user-tie text-emerald-600 mr-2"></i> RFI-wise Summary</span>
+                            <span id="rfi-summary-count" class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">0 RFIs</span>
+                        </h3>
+                        <div class="overflow-x-auto custom-scrollbar max-h-56">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                        <th class="py-2 px-2.5">RFI Name</th>
+                                        <th class="py-2 px-2.5 text-center">Entries</th>
+                                        <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rfiSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- AFI Wise Summary Card -->
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                        <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-users-gear text-indigo-600 mr-2"></i> AFI-wise Summary</span>
+                            <span id="afi-summary-count" class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">0 AFIs</span>
+                        </h3>
+                        <div class="overflow-x-auto custom-scrollbar max-h-56">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                        <th class="py-2 px-2.5">AFI Name</th>
+                                        <th class="py-2 px-2.5 text-center">Entries</th>
+                                        <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="afiSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Date Wise Summary Card -->
+                    <div class="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 flex flex-col">
+                        <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center justify-between">
+                            <span><i class="fa-regular fa-calendar-days text-amber-600 mr-2"></i> Date-wise Collection Summary</span>
+                            <span id="date-summary-count" class="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-semibold">0 Days</span>
+                        </h3>
+                        <div class="overflow-x-auto custom-scrollbar max-h-56">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-400 uppercase font-semibold border-b border-slate-100">
+                                        <th class="py-2 px-2.5">Date</th>
+                                        <th class="py-2 px-2.5 text-center">Entries</th>
+                                        <th class="py-2 px-2.5 text-right">Total Recovered</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dateSummaryBody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
         </div>
     </main>
 
-    <!-- JavaScript Logic & Firebase Realtime Cloud Sync -->
+    <!-- JavaScript Logic & AI Engine -->
     <script>
         const ADMIN_USER = "admin";
         const ADMIN_PASS = "secure123";
@@ -615,12 +692,314 @@
         let records = [];
         let pendingRecordKey = "";
         let pendingActionType = "";
-        let parsedImportRecords = [];
 
+        // ================= GEMINI AI ENGINE (SUPPORTS NEW AQ... & AIza... KEYS) =================
+        function getAiConfig() {
+            return {
+                apiKey: localStorage.getItem('fsa_gemini_api_key') || '',
+                model: localStorage.getItem('fsa_gemini_model') || 'gemini-3.5-flash-lite'
+            };
+        }
+
+        function updateAiStatusUI() {
+            const { apiKey, model } = getAiConfig();
+            const badge = document.getElementById('aiHeaderBadge');
+            const pill = document.getElementById('aiModelPill');
+            if (badge) badge.innerText = apiKey ? 'AI Active ✓' : 'Setup AI';
+            if (pill) pill.innerText = model;
+        }
+
+        function openAiSettings() {
+            const { apiKey, model } = getAiConfig();
+            document.getElementById('geminiApiKeyInput').value = apiKey;
+            document.getElementById('geminiModelSelect').value = model;
+            const modal = document.getElementById('aiSettingsModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeAiSettings() {
+            const modal = document.getElementById('aiSettingsModal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        function saveAiSettings() {
+            const key = document.getElementById('geminiApiKeyInput').value.trim();
+            const model = document.getElementById('geminiModelSelect').value;
+            localStorage.setItem('fsa_gemini_api_key', key);
+            localStorage.setItem('fsa_gemini_model', model);
+            updateAiStatusUI();
+            closeAiSettings();
+            if (key) {
+                showToast("AI Key saved locally!", "success");
+                showAiOutput("AI Copilot Ready", "Your Gemini API key is configured. Try AI Auto-Fill Form, AI Filter, or generate a Daily Briefing.");
+            }
+        }
+
+        function showAiOutput(title, text) {
+            const box = document.getElementById('aiOutputBox');
+            document.getElementById('aiOutputTitle').innerHTML = `<i class="fa-solid fa-sparkles"></i> ${title}`;
+            document.getElementById('aiOutputContent').innerText = text;
+            box.classList.remove('hidden');
+        }
+
+        function copyAiOutput() {
+            const text = document.getElementById('aiOutputContent').innerText;
+            navigator.clipboard.writeText(text).then(() => showToast("AI response copied!", "success"));
+        }
+
+        async function callGeminiAPI(prompt, expectJson = false) {
+            const { apiKey, model } = getAiConfig();
+            if (!apiKey) {
+                openAiSettings();
+                throw new Error("Please enter your Gemini API key in AI Settings first.");
+            }
+
+            const cleanModel = model.replace(/^models\//, '');
+            const isAuthKey = apiKey.startsWith('AQ.');
+
+            // Use x-goog-api-key header (required for new AQ. auth keys and supported by standard keys)
+            const headers = {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+            };
+
+            // Try standard generateContent endpoint first; fallback to Interactions API if needed
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+            const body = {
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                ...(expectJson ? { generationConfig: { responseMimeType: 'application/json' } } : {})
+            };
+
+            let res = await fetch(url, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(body)
+            });
+
+            // Fallback to v1beta/interactions endpoint recommended for new AQ. keys if generateContent rejects the token type
+            if (!res.ok && isAuthKey) {
+                const errPreview = await res.clone().json().catch(() => ({}));
+                const msg = errPreview.error?.message || '';
+                if (res.status === 401 || res.status === 400 || msg.includes('ACCESS_TOKEN_TYPE_UNSUPPORTED')) {
+                    const interRes = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({
+                            model: cleanModel,
+                            input: prompt
+                        })
+                    });
+                    if (interRes.ok) {
+                        const interData = await interRes.json();
+                        const outputs = interData.outputs || [];
+                        const textOut = outputs.find(o => o.type === 'text' || o.text)?.text || JSON.stringify(interData);
+                        return textOut;
+                    }
+                }
+            }
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error?.message || `API Error (${res.status})`);
+            }
+
+            const data = await res.json();
+            const parts = data.candidates?.[0]?.content?.parts || [];
+            const textPart = parts.find(p => typeof p.text === 'string' && !p.thought) || parts.find(p => typeof p.text === 'string');
+            return textPart?.text || 'No response generated.';
+        }
+
+        // 1. AI Auto-Fill Entry Form from plain English field note
+        async function runAiQuickEntry() {
+            const input = document.getElementById('aiCommandInput').value.trim();
+            if (!input) return showToast("Type a field note first!", "error");
+
+            showAiOutput("AI Auto-Fill Form", "Extracting ward, account ID, amount, and status...");
+            const validWards = wardMappingData.map(w => w.ward);
+            const validStatuses = [
+                "Full Recovered",
+                "Paying in Installments",
+                "Disconnected / Not Paying",
+                "Sewerage Block",
+                "Notice / Filed Status",
+                "Warning ⚠️ to Pay Bill"
+            ];
+
+            const prompt = `Extract WASA field recovery entry fields from this note and return ONLY valid JSON:
+{
+  "wardNo": "string matching one of ${JSON.stringify(validWards)} or empty string",
+  "accountNumber": "string account ID or empty string",
+  "collectionDate": "YYYY-MM-DD (today is ${getTodayString()})",
+  "recoveryAmount": number,
+  "status": "exact match from ${JSON.stringify(validStatuses)}",
+  "remarks": "short clean observation summary"
+}
+Field note: "${input}"`;
+
+            try {
+                const raw = await callGeminiAPI(prompt, true);
+                const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+                if (parsed.wardNo && validWards.includes(String(parsed.wardNo))) {
+                    document.getElementById('wardNo').value = String(parsed.wardNo);
+                    handleWardChange(String(parsed.wardNo));
+                }
+                if (parsed.accountNumber) document.getElementById('accountNumber').value = parsed.accountNumber;
+                if (parsed.collectionDate) document.getElementById('collectionDate').value = parsed.collectionDate;
+                if (parsed.recoveryAmount !== undefined) document.getElementById('recoveryAmount').value = parsed.recoveryAmount;
+                if (parsed.status && validStatuses.includes(parsed.status)) {
+                    document.getElementById('statusSelect').value = parsed.status;
+                }
+                if (parsed.remarks) document.getElementById('remarks').value = parsed.remarks;
+
+                showAiOutput("Form Auto-Filled ✓", `Review the pre-filled Entry Logging Form below and click "Add Record" to save to Firebase.
+
+Ward: ${parsed.wardNo || 'Not detected'} | Account: ${parsed.accountNumber || 'N/A'} | Amount: Rs. ${parsed.recoveryAmount || 0} | Status: ${parsed.status}`);
+                showToast("Form auto-filled by AI!", "success");
+            } catch (err) {
+                showAiOutput("AI Error", err.message);
+            }
+        }
+
+        // 2. AI Natural Language Filter
+        async function runAiSmartFilter() {
+            const input = document.getElementById('aiCommandInput').value.trim();
+            if (!input) return showToast("Type a filter request first!", "error");
+
+            showAiOutput("AI Smart Filter", "Applying filters to Field Log Entries...");
+            const validWards = wardMappingData.map(w => w.ward);
+            const validStatuses = [
+                "Full Recovered",
+                "Paying in Installments",
+                "Disconnected / Not Paying",
+                "Sewerage Block",
+                "Notice / Filed Status",
+                "Warning ⚠️ to Pay Bill"
+            ];
+
+            const prompt = `Map this filter request for a WASA Field Supervisor log table into ONLY valid JSON:
+{
+  "wardNo": "exact match from ${JSON.stringify(validWards)} or empty string",
+  "collectionDate": "YYYY-MM-DD if requested (today is ${getTodayString()}) or empty string",
+  "status": "exact match from ${JSON.stringify(validStatuses)} or empty string",
+  "summary": "short 1-sentence description of filter applied"
+}
+Request: "${input}"`;
+
+            try {
+                const raw = await callGeminiAPI(prompt, true);
+                const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+                document.getElementById('filterWard').value = parsed.wardNo || '';
+                document.getElementById('filterDate').value = parsed.collectionDate || '';
+                document.getElementById('filterStatus').value = parsed.status || '';
+                applyFilters();
+
+                const matchedCount = getFilteredRecords().length;
+                showAiOutput("AI Filter Applied ✓", `${parsed.summary}
+Showing ${matchedCount} matching entries in the log table.`);
+            } catch (err) {
+                showAiOutput("AI Filter Error", err.message);
+            }
+        }
+
+        function handleAiSmartCommand() {
+            const val = document.getElementById('aiCommandInput').value.toLowerCase();
+            if (val.startsWith('filter') || val.startsWith('show') || val.startsWith('find')) {
+                runAiSmartFilter();
+            } else {
+                runAiQuickEntry();
+            }
+        }
+
+        // 3. AI Daily Recovery Briefing
+        async function runAiDailyBriefing() {
+            if (records.length === 0) return showToast("No records available to analyze.", "error");
+            showAiOutput("Generating Daily Briefing...", "Analyzing ward, RFI, and recovery status totals...");
+
+            const totalCollected = records.reduce((s, r) => s + (Number(r.recoveryAmount) || 0), 0);
+            const statusCounts = {};
+            const subDivTotals = {};
+            records.forEach(r => {
+                statusCounts[r.status] = (statusCounts[r.status] || 0) + 1;
+                const sd = r.subDivision || 'Unknown';
+                if (!subDivTotals[sd]) subDivTotals[sd] = { entries: 0, amount: 0 };
+                subDivTotals[sd].entries += 1;
+                subDivTotals[sd].amount += (Number(r.recoveryAmount) || 0);
+            });
+
+            const prompt = `You are a WASA Lahore Revenue Operations Analyst. Write a crisp daily field supervisor briefing based on these live stats:
+- Total Logged Entries: ${records.length}
+- Total Recovered Amount: Rs. ${totalCollected.toLocaleString()}
+- Sub-Division Totals: ${JSON.stringify(subDivTotals)}
+- Status Breakdown: ${JSON.stringify(statusCounts)}
+
+Provide:
+1. Key Recovery Highlights (3 concise bullets with exact Rs. figures)
+2. Pending / Disconnection Follow-up Priorities
+3. Practical Action Plan for RFIs and AFIs tomorrow.`;
+
+            try {
+                const reply = await callGeminiAPI(prompt, false);
+                showAiOutput("Daily Field Recovery Briefing", reply);
+            } catch (err) {
+                showAiOutput("AI Error", err.message);
+            }
+        }
+
+        // 4. AI RFI & AFI Performance Audit
+        async function runAiRfiPerformance() {
+            if (records.length === 0) return showToast("No records available to audit.", "error");
+            showAiOutput("Running RFI & AFI Performance Audit...", "Comparing recovery amounts and field activity across RFIs...");
+
+            const rfiStats = {};
+            records.forEach(r => {
+                const k = r.nameRfi || 'Unassigned';
+                if (!rfiStats[k]) rfiStats[k] = { entries: 0, recoveredRs: 0, nonPayingCount: 0 };
+                rfiStats[k].entries += 1;
+                rfiStats[k].recoveredRs += (Number(r.recoveryAmount) || 0);
+                if (r.status !== 'Full Recovered') rfiStats[k].nonPayingCount += 1;
+            });
+
+            const prompt = `Review this WASA Field Recovery performance by RFI:
+${JSON.stringify(rfiStats)}
+
+Write a short supervisor review highlighting top-performing RFIs, areas with high unresolved/disconnected cases, and targeted support tips.`;
+
+            try {
+                const reply = await callGeminiAPI(prompt, false);
+                showAiOutput("RFI & Field Staff Audit", reply);
+            } catch (err) {
+                showAiOutput("AI Error", err.message);
+            }
+        }
+
+        // 5. AI Defaulter Warning Notice / WhatsApp Reminder
+        async function runAiWarningNotice() {
+            showAiOutput("Drafting Defaulter Notice...", "Generating official WASA warning notice & WhatsApp reminder...");
+            const ward = document.getElementById('wardNo').value || '[Ward No]';
+            const acct = document.getElementById('accountNumber').value || '[Account ID]';
+            const status = document.getElementById('statusSelect').value;
+
+            const prompt = `Draft two concise, authoritative WASA Lahore field recovery templates for Account ${acct} (Ward ${ward}, Current Status: ${status}):
+1. **Official Field Disconnection / Payment Warning Notice** (with placeholders for [Consumer Name], [Account ID], [Ward No], [Arrears Rs.], [Deadline Date])
+2. **Short WhatsApp / SMS Field Reminder** (under 300 characters).`;
+
+            try {
+                const reply = await callGeminiAPI(prompt, false);
+                showAiOutput("Defaulter Notice & WhatsApp Template", reply);
+            } catch (err) {
+                showAiOutput("AI Error", err.message);
+            }
+        }
+
+        // ================= CORE APP LOGIC =================
         window.onload = function() {
             populateWardDropdowns();
-            document.getElementById('entryDate').value = getTodayString();
             document.getElementById('collectionDate').value = getTodayString();
+            updateAiStatusUI();
         };
 
         function handleAuthLogin(e) {
@@ -653,7 +1032,7 @@
         }
 
         function handleWardChange(selectedWard) {
-            const row = wardMappingData.find(item => item.ward === String(selectedWard).trim());
+            const row = wardMappingData.find(item => item.ward === selectedWard);
             document.getElementById('subDivision').value = row ? row.subDiv : "";
             document.getElementById('nameRfi').value = row ? row.rfi : "";
             document.getElementById('nameAfi').value = row ? row.afi : "";
@@ -665,65 +1044,21 @@
             }
         }
 
-        // Local-timezone-safe YYYY-MM-DD generator (prevents UTC midnight shift bugs)
         function getTodayString() {
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
-
-        // Normalizes any date input/Excel date into strict YYYY-MM-DD for accurate filtering
-        function normalizeDateStr(val) {
-            if (val === null || val === undefined || val === '') return '';
-            // Handle Excel numeric serial dates
-            if (typeof val === 'number') {
-                const excelEpoch = new Date(Date.UTC(1899, 11, 30));
-                const dt = new Date(excelEpoch.getTime() + val * 86400000);
-                return dt.toISOString().split('T')[0];
-            }
-            const str = String(val).trim();
-            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-            // Handle DD/MM/YYYY or DD-MM-YYYY
-            const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-            if (dmyMatch) {
-                return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
-            }
-            const parsed = new Date(str);
-            if (!isNaN(parsed.getTime())) {
-                const y = parsed.getFullYear();
-                const m = String(parsed.getMonth() + 1).padStart(2, '0');
-                const d = String(parsed.getDate()).padStart(2, '0');
-                return `${y}-${m}-${d}`;
-            }
-            return str;
-        }
-
-        function getRecordEntryDate(r) {
-            if (r.entryDate) return normalizeDateStr(r.entryDate);
-            if (r.timestamp) {
-                const dt = new Date(r.timestamp);
-                if (!isNaN(dt.getTime())) {
-                    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-                }
-            }
-            return normalizeDateStr(r.collectionDate);
+            return new Date().toISOString().split('T')[0];
         }
 
         function handleFormSubmit(e) {
             e.preventDefault();
             const editKey = document.getElementById('editKey').value;
-            const autoEntryDate = normalizeDateStr(document.getElementById('entryDate').value) || getTodayString();
             
             const record = {
-                wardNo: String(document.getElementById('wardNo').value).trim(),
+                wardNo: document.getElementById('wardNo').value,
                 subDivision: document.getElementById('subDivision').value,
                 nameRfi: document.getElementById('nameRfi').value,
                 nameAfi: document.getElementById('nameAfi').value,
                 accountNumber: document.getElementById('accountNumber').value.trim(),
-                entryDate: autoEntryDate,
-                collectionDate: normalizeDateStr(document.getElementById('collectionDate').value),
+                collectionDate: document.getElementById('collectionDate').value,
                 recoveryAmount: parseFloat(document.getElementById('recoveryAmount').value) || 0,
                 status: document.getElementById('statusSelect').value,
                 remarks: document.getElementById('remarks').value.trim(),
@@ -739,29 +1074,19 @@
         }
 
         function getFilteredRecords() {
-            const wardFilter = String(document.getElementById('filterWard').value || '').trim();
-            const dateFilter = normalizeDateStr(document.getElementById('filterDate').value || '');
+            const wardFilter = document.getElementById('filterWard').value;
+            const dateFilter = document.getElementById('filterDate').value;
+            const statusFilter = document.getElementById('filterStatus').value;
 
             return records.filter(r => {
-                const recordWard = String(r.wardNo || '').replace(/^Ward\s*(No\.?)?\s*/i, '').trim();
-                const recordEntryDate = getRecordEntryDate(r);
-                const matchWard = !wardFilter || recordWard === wardFilter;
-                const matchDate = !dateFilter || recordEntryDate === dateFilter;
-                return matchWard && matchDate;
+                let matchWard = !wardFilter || r.wardNo === wardFilter;
+                let matchDate = !dateFilter || r.collectionDate === dateFilter;
+                let matchStatus = !statusFilter || r.status === statusFilter;
+                return matchWard && matchDate && matchStatus;
             });
         }
 
-        function applyFilters() {
-            renderTable();
-            updateStats();
-            updateRealTimeSummaries();
-        }
-
-        function resetFilters() {
-            document.getElementById('filterWard').value = "";
-            document.getElementById('filterDate').value = "";
-            applyFilters();
-        }
+        function applyFilters() { renderTable(); }
 
         function toggleSelectAll(masterCheckbox) {
             document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = masterCheckbox.checked);
@@ -771,11 +1096,8 @@
             const tbody = document.getElementById('logTableBody');
             const emptyState = document.getElementById('emptyState');
             const filtered = getFilteredRecords();
-            const isFiltered = Boolean(document.getElementById('filterWard').value || document.getElementById('filterDate').value);
 
-            document.getElementById('badge-count').innerText = isFiltered
-                ? `${filtered.length} of ${records.length}`
-                : `${records.length}`;
+            document.getElementById('badge-count').innerText = `${filtered.length} / ${records.length}`;
             document.getElementById('selectAllCheckbox').checked = false;
 
             if (filtered.length === 0) {
@@ -794,8 +1116,7 @@
                     <td class="py-3 px-3 text-slate-600">${r.nameRfi}</td>
                     <td class="py-3 px-3 text-slate-600">${r.nameAfi}</td>
                     <td class="py-3 px-3 font-mono text-xs text-sky-700 bg-sky-50/50 rounded-lg px-2 py-1 inline-block mt-1">${r.accountNumber}</td>
-                    <td class="py-3 px-3 text-slate-500 text-xs">${getRecordEntryDate(r)}</td>
-                    <td class="py-3 px-3 text-slate-700 font-medium text-xs">${normalizeDateStr(r.collectionDate)}</td>
+                    <td class="py-3 px-3 text-slate-500 text-xs">${r.collectionDate}</td>
                     <td class="py-3 px-3 font-semibold text-emerald-600">Rs. ${(Number(r.recoveryAmount) || 0).toLocaleString()}</td>
                     <td class="py-3 px-3">
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 border border-slate-200">
@@ -863,12 +1184,11 @@
                     window.deleteRecordFromCloud(targetKey);
                 } else if (targetAction === 'edit') {
                     document.getElementById('editKey').value = targetKey;
-                    document.getElementById('wardNo').value = String(target.wardNo).trim();
+                    document.getElementById('wardNo').value = target.wardNo;
                     handleWardChange(target.wardNo);
                     document.getElementById('nameAfi').value = target.nameAfi;
                     document.getElementById('accountNumber').value = target.accountNumber;
-                    document.getElementById('entryDate').value = getRecordEntryDate(target) || getTodayString();
-                    document.getElementById('collectionDate').value = normalizeDateStr(target.collectionDate);
+                    document.getElementById('collectionDate').value = target.collectionDate;
                     document.getElementById('recoveryAmount').value = target.recoveryAmount;
                     document.getElementById('statusSelect').value = target.status;
                     document.getElementById('remarks').value = target.remarks || "";
@@ -908,23 +1228,21 @@
         function verifyDeleteAllAction(e) {
             e.preventDefault();
             const enteredPass = document.getElementById('deleteAllInputPassword').value.trim();
-            const aonShahPass = rfiPasswords["Aon Shah"]; // "pakistan"
+            const aonShahPass = rfiPasswords["Aon Shah"];
 
             if (enteredPass === aonShahPass) {
                 closeDeleteAllModal();
                 window.clearCloudRecords();
             } else {
-                document.getElementById('deleteAllAuthError').classList.add('hidden');
+                document.getElementById('deleteAllAuthError').classList.remove('hidden');
                 document.getElementById('deleteAllInputPassword').value = '';
             }
         }
 
-        // Uses active filtered dataset so MD-level views always stay up to date & accurate
         function updateStats() {
-            const activeRecords = getFilteredRecords();
-            const totalCount = activeRecords.length;
-            const totalAmount = activeRecords.reduce((sum, r) => sum + (Number(r.recoveryAmount) || 0), 0);
-            const pendingCount = activeRecords.filter(r => r.status !== 'Full Recovered').length;
+            const totalCount = records.length;
+            const totalAmount = records.reduce((sum, r) => sum + (Number(r.recoveryAmount) || 0), 0);
+            const pendingCount = records.filter(r => r.status !== 'Full Recovered').length;
 
             document.getElementById('stat-total-count').innerText = totalCount;
             document.getElementById('stat-total-amount').innerText = `Rs. ${totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
@@ -932,16 +1250,14 @@
         }
 
         function updateRealTimeSummaries() {
-            const activeRecords = getFilteredRecords();
             const wardMap = {}, rfiMap = {}, afiMap = {}, dateMap = {};
 
-            activeRecords.forEach(r => {
+            records.forEach(r => {
                 const amt = Number(r.recoveryAmount) || 0;
-                const wKey = String(r.wardNo || 'Unassigned').trim();
 
-                if (!wardMap[wKey]) wardMap[wKey] = { count: 0, amount: 0 };
-                wardMap[wKey].count += 1;
-                wardMap[wKey].amount += amt;
+                if (!wardMap[r.wardNo]) wardMap[r.wardNo] = { count: 0, amount: 0 };
+                wardMap[r.wardNo].count += 1;
+                wardMap[r.wardNo].amount += amt;
 
                 const rfiName = r.nameRfi || 'Unassigned';
                 if (!rfiMap[rfiName]) rfiMap[rfiName] = { count: 0, amount: 0 };
@@ -953,7 +1269,7 @@
                 afiMap[afiName].count += 1;
                 afiMap[afiName].amount += amt;
 
-                const dKey = normalizeDateStr(r.collectionDate) || 'No Date';
+                const dKey = r.collectionDate || 'No Date';
                 if (!dateMap[dKey]) dateMap[dKey] = { count: 0, amount: 0 };
                 dateMap[dKey].count += 1;
                 dateMap[dKey].amount += amt;
@@ -978,7 +1294,7 @@
                 <tr class="hover:bg-slate-50 transition"><td class="py-2 px-2.5 font-semibold text-slate-800 truncate max-w-[140px]" title="${afi}">${afi}</td><td class="py-2 px-2.5 text-center text-slate-600">${data.count}</td><td class="py-2 px-2.5 text-right font-semibold text-emerald-600">Rs. ${data.amount.toLocaleString()}</td></tr>`).join('');
 
             const dateBody = document.getElementById('dateSummaryBody');
-            const dateEntries = Object.entries(dateMap).sort((a,b) => b[0].localeCompare(a[0]));
+            const dateEntries = Object.entries(dateMap).sort((a,b) => new Date(b[0]) - new Date(a[0]));
             document.getElementById('date-summary-count').innerText = `${dateEntries.length} Days`;
             dateBody.innerHTML = dateEntries.length === 0 ? `<tr><td colspan="3" class="py-4 text-center text-slate-400 italic">No summary data available</td></tr>` : dateEntries.map(([date, data]) => `
                 <tr class="hover:bg-slate-50 transition"><td class="py-2 px-2.5 font-semibold text-slate-800">${date}</td><td class="py-2 px-2.5 text-center text-slate-600">${data.count}</td><td class="py-2 px-2.5 text-right font-semibold text-emerald-600">Rs. ${data.amount.toLocaleString()}</td></tr>`).join('');
@@ -991,146 +1307,39 @@
             document.getElementById('edit-badge').classList.add('hidden');
             document.getElementById('btnSubmitText').innerText = "Add Record";
             document.getElementById('btnSubmitIcon').className = "fa-solid fa-plus text-sm";
-            document.getElementById('entryDate').value = getTodayString();
             document.getElementById('collectionDate').value = getTodayString();
             handleWardChange("");
         }
 
-        // --- EXCEL BACKUP IMPORT LOGIC ---
-        function triggerExcelImport() {
-            const input = document.getElementById('excelFileInput');
-            input.value = "";
-            input.click();
-        }
-
-        function handleExcelFileSelect(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-
-                    if (!rawRows || rawRows.length === 0) {
-                        showToast("The selected Excel file is empty.", "error");
-                        return;
-                    }
-
-                    const baseTs = Date.now();
-                    parsedImportRecords = rawRows.map((row, idx) => {
-                        const rawWard = String(row.wardNo ?? row['Ward No'] ?? row['Ward'] ?? '').replace(/^Ward\s*(No\.?)?\s*/i, '').trim();
-                        const mapped = wardMappingData.find(item => item.ward === rawWard);
-                        const recDate = normalizeDateStr(row.collectionDate ?? row['Date of Recovery'] ?? row['Recovery Date'] ?? row['Collection Date'] ?? row['Date'] ?? getTodayString());
-                        const entDate = normalizeDateStr(row.entryDate ?? row['Entry Date'] ?? recDate);
-
-                        return {
-                            wardNo: rawWard,
-                            subDivision: String(row.subDivision ?? row['Sub Division'] ?? (mapped ? mapped.subDiv : '')).trim(),
-                            nameRfi: String(row.nameRfi ?? row["Name of RFI's"] ?? row['RFI'] ?? (mapped ? mapped.rfi : '')).trim(),
-                            nameAfi: String(row.nameAfi ?? row["Name of AFI's"] ?? row['AFI'] ?? (mapped ? mapped.afi : '')).trim(),
-                            accountNumber: String(row.accountNumber ?? row['Account ID'] ?? row['Account Number'] ?? '').trim(),
-                            entryDate: entDate,
-                            collectionDate: recDate,
-                            recoveryAmount: parseFloat(String(row.recoveryAmount ?? row['Recovery Amount'] ?? row['Amount'] ?? 0).replace(/,/g, '')) || 0,
-                            status: String(row.status ?? row['Status'] ?? 'Full Recovered').trim(),
-                            remarks: String(row.remarks ?? row['Remarks'] ?? '').trim(),
-                            timestamp: baseTs - idx
-                        };
-                    }).filter(r => r.wardNo !== '' || r.accountNumber !== '');
-
-                    if (parsedImportRecords.length === 0) {
-                        showToast("No valid field records found in file.", "error");
-                        return;
-                    }
-
-                    document.getElementById('importSummarySub').innerText = `${parsedImportRecords.length} valid records ready from "${file.name}"`;
-                    const modal = document.getElementById('importExcelModal');
-                    modal.classList.remove('hidden');
-                    setTimeout(() => modal.classList.remove('opacity-0'), 10);
-                } catch (err) {
-                    console.error("Excel parse error:", err);
-                    showToast("Failed to read Excel file: " + err.message, "error");
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function closeImportModal() {
-            const modal = document.getElementById('importExcelModal');
-            modal.classList.add('opacity-0');
-            setTimeout(() => modal.classList.add('hidden'), 200);
-            parsedImportRecords = [];
-        }
-
-        function confirmExcelImport(mode) {
-            if (!parsedImportRecords || parsedImportRecords.length === 0) {
-                closeImportModal();
-                return;
-            }
-            const recordsToUpload = [...parsedImportRecords];
-            closeImportModal();
-            window.importRecordsToCloud(recordsToUpload, mode);
-        }
-
-function getFilteredExportData() {
-            const filtered = getFilteredRecords();
-            return filtered.map(({ _key, timestamp, ...rest }) => ({
-                ...rest,
-                entryDate: getRecordEntryDate(rest)
-            }));
+        function getCleanExportData() {
+            return records.map(({ _key, timestamp, ...rest }) => rest);
         }
 
         function exportExcel() {
-            const activeData = getFilteredExportData();
-            if (activeData.length === 0) {
-                showToast("No records available for the selected filter.", "error");
-                return;
-            }
-            
-            const wardFilter = document.getElementById('filterWard').value;
-            const dateFilter = document.getElementById('filterDate').value;
-            let fileSuffix = getTodayString();
-            if (wardFilter) fileSuffix = `Ward_${wardFilter}_${fileSuffix}`;
-            else if (dateFilter) fileSuffix = `Date_${dateFilter}_${fileSuffix}`;
-
-            const worksheet = XLSX.utils.json_to_sheet(activeData);
+            if (records.length === 0) return;
+            const worksheet = XLSX.utils.json_to_sheet(getCleanExportData());
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "Field Log");
-            XLSX.writeFile(workbook, `Field_Log_${fileSuffix}.xlsx`);
-            showToast("Filtered Excel downloaded successfully!", "success");
+            XLSX.writeFile(workbook, `Field_Log_${getTodayString()}.xlsx`);
         }
 
         function exportCSV() {
-            const activeData = getFilteredExportData();
-            if (activeData.length === 0) {
-                showToast("No records available for the selected filter.", "error");
-                return;
-            }
-
-            const wardFilter = document.getElementById('filterWard').value;
-            const dateFilter = document.getElementById('filterDate').value;
-            let fileSuffix = getTodayString();
-            if (wardFilter) fileSuffix = `Ward_${wardFilter}_${fileSuffix}`;
-            else if (dateFilter) fileSuffix = `Date_${dateFilter}_${fileSuffix}`;
-
-            const worksheet = XLSX.utils.json_to_sheet(activeData);
+            if (records.length === 0) return;
+            const worksheet = XLSX.utils.json_to_sheet(getCleanExportData());
             const csvOutput = XLSX.utils.sheet_to_csv(worksheet);
             const blob = new Blob([csvOutput], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
-            link.setAttribute("download", `Field_Log_${fileSuffix}.csv`);
+            link.setAttribute("download", `Field_Log_${getTodayString()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
-            showToast("Filtered CSV downloaded successfully!", "success");
         }
+
         function copyToClipboard() {
             if (records.length === 0) return;
-            const tsvContent = getCleanExportData().map(r => Object.values(r).join("\t")).join("\n");
+            const tsvContent = getCleanExportData().map(r => Object.values(r).join("	")).join("
+");
             navigator.clipboard.writeText(tsvContent).then(() => showToast("Copied to clipboard!", "success"));
         }
 
@@ -1170,7 +1379,6 @@ function getFilteredExportData() {
         const recordsRef = ref(db, 'global_field_records');
         const connectedRef = ref(db, '.info/connected');
 
-        // Monitor live Firebase connection status
         onValue(connectedRef, (snap) => {
             const badge = document.getElementById('syncStatusBadge');
             const dot = document.getElementById('syncStatusDot');
@@ -1187,7 +1395,6 @@ function getFilteredExportData() {
             }
         });
 
-        // Listen for real-time updates across all devices
         onValue(recordsRef, (snapshot) => {
             const data = snapshot.val();
             if (!data) {
@@ -1242,34 +1449,6 @@ function getFilteredExportData() {
                     console.error("Clear error:", err);
                     showToast("Clear failed: " + err.message, "error");
                 });
-        };
-
-        window.importRecordsToCloud = function(importedList, mode = 'replace') {
-            if (mode === 'replace') {
-                const bulkObj = {};
-                importedList.forEach(item => {
-                    const newKey = push(recordsRef).key;
-                    bulkObj[newKey] = item;
-                });
-                set(recordsRef, bulkObj)
-                    .then(() => showToast(`Restored ${importedList.length} records from Excel!`, "success"))
-                    .catch((err) => {
-                        console.error("Import replace error:", err);
-                        showToast("Import failed: " + err.message, "error");
-                    });
-            } else {
-                const updates = {};
-                importedList.forEach(item => {
-                    const newKey = push(recordsRef).key;
-                    updates[newKey] = item;
-                });
-                update(recordsRef, updates)
-                    .then(() => showToast(`Imported & added ${importedList.length} records!`, "success"))
-                    .catch((err) => {
-                        console.error("Import append error:", err);
-                        showToast("Import failed: " + err.message, "error");
-                    });
-            }
         };
     </script>
 </body>
